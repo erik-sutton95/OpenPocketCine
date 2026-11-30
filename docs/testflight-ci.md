@@ -8,11 +8,11 @@ Public join link: <https://testflight.apple.com/join/1tmt3aEB>
 ## What the cloud workflow does
 
 Successful archives require a non-empty `NSCameraUsageDescription` in the
-packaged app. `ios/project.yml` supplies the purpose for external USB capture
-on iPad because the linked OpenCineApple module references AVFoundation camera
-APIs. The archive hook validates the built plist before upload, preventing App
-Store error 90683. USB capture is linked but not currently exposed by this app.
-This metadata does not request camera access during wireless monitoring. Run
+packaged app, because the linked OpenCineApple module references AVFoundation camera
+APIs (its external USB capture source). This app never starts a capture session or
+asks for camera access, so `ios/project.yml` says exactly that: the picture comes
+from the DJI camera over Wi-Fi. The archive hook validates the built plist before
+upload, preventing App Store error 90683. Run
 the hook regressions with:
 
 ```bash
