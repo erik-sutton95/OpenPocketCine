@@ -612,8 +612,10 @@ If pairing or live view fails, tap **Report a problem** on the pairing screen or
 in **Operator Setup → System**. It works before your first successful pairing;
 technical details and a reply email are optional. For a local diagnostic export,
 use pairing's overflow menu → **Share Diagnostics** or System → **Diagnostic
-options → Save diagnostic report**. You can also take a screenshot for TestFlight
-and paste the copied diagnostics into the feedback.
+options → Save diagnostic report**. Taking a screenshot also copies a short
+diagnostics summary: in a TestFlight build, paste it into the TestFlight feedback;
+in the App Store build, email it to <support@openpocketcine.app> or paste it into a
+GitHub issue.
 
 ### False color during exposure changes
 

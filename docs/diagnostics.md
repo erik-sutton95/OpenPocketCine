@@ -23,7 +23,7 @@ remain separate rollout requirements.
 | Connection setup → overflow menu → **Share Diagnostics** | Local redacted diagnostic export |
 | Operator Setup → System → **Diagnostic options → Save diagnostic report** | Redacted report (`report.txt`). Includes a local typed incident summary when one was captured (`incidents.txt`) |
 | Operator Setup → System → **Automatic error reports** | Off by default. Available only when the build contains a valid HTTPS reporting destination. Consent can be revoked without deleting locally saved reports |
-| TestFlight screenshot feedback | iOS copies that compact paste to the clipboard — paste it into the TestFlight comment. Apple does not let an app attach files to TestFlight feedback. |
+| Screenshot paste | iOS copies that compact paste to the clipboard on every screenshot. A TestFlight build says to paste it into the TestFlight comment (Apple does not let an app attach files to TestFlight feedback); App Store and other builds name <support@openpocketcine.app> or a GitHub issue instead (`DiagnosticsSendCopy`). |
 | Finder / Files (iOS) | `Documents/control-live.log` and `Documents/diagnostics/` (file sharing on) |
 | USB | `tools/pull-control-log.sh` |
 | TestFlight crash | Automatic in App Store Connect / Xcode Organizer (dSYMs from Xcode Cloud) |
