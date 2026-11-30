@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
-## [1.0.0] - YYYY-MM-DD
+## [1.0.0] - 2026-11-30
 
 <!-- DRAFT, owner to confirm: the release date above, and that 1.0.0 ships from this window. -->
 
