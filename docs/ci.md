@@ -46,6 +46,7 @@ Add a row per quarantined test (the Native Swift/iOS job's `QUARANTINE` skips it
 | Test | Job | Issue |
 | --- | --- | --- |
 | `MultiviewStageTests/testLeavingBorrowedLiveViewCancelsProgrammedMove` | Native Swift/iOS, unit tests | #661 |
+| `MonitorPortraitHeaderClearanceTests` (portrait header layout matrix, nightly only; fails every nightly since 2026-11-22) | Native Swift/iOS, `Portrait header layout matrix (quarantined)` step with `continue-on-error` | [OpenCine#412](https://github.com/erik-sutton95/OpenCine/issues/412) |
 
 A test leaves quarantine after its issue is fixed and several consecutive nightlies pass.
 
