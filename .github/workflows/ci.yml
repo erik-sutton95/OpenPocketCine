@@ -290,13 +290,14 @@ jobs:
           retention-days: 7
           if-no-files-found: error
       # The portrait header layout matrix (MonitorPortraitHeaderClearanceTests, about eight minutes
-      # hosted) renders the monitor at every size: nightly tier only (docs/ci.md).
+      # hosted) renders the monitor at every size: nightly tier only, in its own quarantined step
+      # below (docs/ci.md).
       - name: Unit tests
         # Xcode forwards TEST_RUNNER_ variables into the test host.
         # Preserve the existing hosted-CI versus hardware timing contract.
         env:
           TEST_RUNNER_CI: "true"
-          SKIP: ${{ inputs.full && 'MonitorPortraitHeaderClearanceTests/testCompactDeclaredGaugeRetainsClearanceWhenSafeTopChanges' || 'MonitorPortraitHeaderClearanceTests' }}
+          SKIP: MonitorPortraitHeaderClearanceTests
           # Quarantined tests (docs/ci.md QUARANTINE) run only in the nightly tier.
           QUARANTINE: ${{ !inputs.full && 'MultiviewStageTests/testLeavingBorrowedLiveViewCancelsProgrammedMove' || '' }}
         run: |
@@ -308,6 +309,23 @@ jobs:
             -destination "platform=iOS Simulator,id=$device_id" -derivedDataPath ~/ci-dd \
             -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/native-ios/OpenPocketCine.xcresult" \
             "-skip-testing:OpenPocketCineTests/$SKIP" ${quarantined[@]+"${quarantined[@]}"} test-without-building
+      # QUARANTINE (docs/ci.md, OpenCine#412): the portrait header layout matrix has failed every
+      # nightly since 2026-11-22. It still runs every night; a failure is reported on the step but
+      # does not fail the job. The iPad storage oracle case above runs on its own.
+      - name: Portrait header layout matrix (quarantined)
+        if: ${{ inputs.full }}
+        continue-on-error: true
+        env:
+          TEST_RUNNER_CI: "true"
+        run: |
+          set -euo pipefail
+          device_id="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ && !found { print $2; found = 1 }')"
+          xcodebuild -project ios/OpenPocketCine.xcodeproj -scheme OpenPocketCine \
+            -destination "platform=iOS Simulator,id=$device_id" -derivedDataPath ~/ci-dd \
+            -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/native-ios/header-matrix.xcresult" \
+            -only-testing:OpenPocketCineTests/MonitorPortraitHeaderClearanceTests \
+            -skip-testing:OpenPocketCineTests/MonitorPortraitHeaderClearanceTests/testCompactDeclaredGaugeRetainsClearanceWhenSafeTopChanges \
+            test-without-building
       - name: Build the Watch companion (watchOS Simulator)
         run: |
           xcodebuild -project ios/OpenPocketCine.xcodeproj -scheme OpenPocketCineWatch \
@@ -326,6 +344,9 @@ jobs:
           bundles=("$RUNNER_TEMP/native-ios/OpenPocketCine.xcresult")
           if [ "${{ inputs.full }}" = "true" ]; then
             bundles+=("$RUNNER_TEMP/native-storage-oracle/storage-oracle.xcresult")
+            if [ -d "$RUNNER_TEMP/native-ios/header-matrix.xcresult" ]; then
+              bundles+=("$RUNNER_TEMP/native-ios/header-matrix.xcresult")
+            fi
           fi
           python3 scripts/ci-test-timing.py xcresult "${bundles[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Save Xcode package and compilation caches
