@@ -28,7 +28,10 @@ targets:
     type: application
     platform: iOS
     sources:
-      - OpenPocketCine
+      - path: OpenPocketCine
+        # Local setup templates (copied to *.local.xcconfig by hand); never app resources.
+        excludes:
+          - "*.local.xcconfig.example"
     postBuildScripts:
       - name: Stamp source revision
         script: bash "${SRCROOT}/../../OpenCine/scripts/sentry/stamp-source-revision.sh"
