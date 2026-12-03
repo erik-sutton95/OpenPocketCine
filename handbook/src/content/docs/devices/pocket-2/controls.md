@@ -76,7 +76,8 @@ Live-tested**):
 | FPV | `04/4C` | `01 00` | `04/05` `b6 >> 6` changes to `1` (**Live-tested**) |
 | Direction Lock | `04/4C` | `00 00` | Accepted `00` (**Live-tested**) |
 | Gimbal speed | `04/50` | `00 05 01 <00 Fast \| 01 Normal \| 02 Slow>` | GET `04/50 [01 04 05 06]` echoes params `04`, `05`, `06` (**Captured, Live-tested**) |
-| Stick | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | Same 1024 ±550 encoding as Pocket 3; send one centered packet on release |
+| Stick (Pocket 3 compat) | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | Same 1024 ±550 encoding as Pocket 3; send one centered packet on release |
+| Virtual joystick (Mimo native) | `04/0C` (flags `0x00`) | `<pitch_vel:i16-LE> <roll_vel:i16-LE> <yaw_vel:i16-LE> 81 00` | ~17 Hz while dragged, clamped to `±300` (`0xFED4`..`0x012C`); release sends `00 00 00 00 00 00 81 00` (**Captured**) |
 
 ## ActiveTrack (`02/A6`, `02/A5`, `02/89`)
 

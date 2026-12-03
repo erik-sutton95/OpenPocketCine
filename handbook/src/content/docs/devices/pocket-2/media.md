@@ -76,7 +76,7 @@ payloads in `seq` order to obtain:
 | `12..13` | `u16-LE` | Duration | Seconds (video) |
 | `14` | `u8` | FPS code | Standard DJI FPS code (`01` = 24, `03` = 30, …) |
 | `15` | `u8` | Resolution / RAW flag | Standard DJI resolution code on videos (`0x10` = 4K, `0x1F` = 2.7K, `0x0A` = 1080p); `0x01` on JPEG+RAW photos vs `0x00` on JPEG-only |
-| `16` | `u8` | File type | `0x00` photo, `0x03` video, **`0x04` panorama group** |
+| `16` | `u8` | File type | `0x00` `.JPG` photo, **`0x01` `.DNG` RAW photo**, `0x03` `.MP4` video, **`0x04` panorama group** |
 | `17` | `u8` | Extension length | `0x31` (49 B → 67-byte entry) for `0x0d` queries; `0x2D` (45 B → 63-byte entry) for `0x00` queries |
 | `21..22` (pano) | `u8, u8` | Panorama metadata | On `type = 0x04`: `e[21]` = pano type (`05` 180°, `07` 3×3), `e[22]` = component count (`04` or `09`) |
 | `23` / `24` | `u8` | Favorite flag | `0x01` starred, `0x00` unstarred: byte **`23`** on photos (after `e[22] = 0x03`), byte **`24`** on videos (after `e[23] = 0x03`) |
@@ -104,7 +104,7 @@ sub-command **`0x20`** payload (**Captured, Accepted, Live-tested, File**):
 
 | `data_type` | Resource | Notes |
 | --- | --- | --- |
-| `0x00` | Full original file (`.MP4` / `.JPG`) | Supports arbitrary byte `offset` and `length`; panorama component photos replace bytes `14..17` (`01 00 00 00`) with `00 00 00 <sub_index 1..N>` (**Captured**) |
+| `0x00` | Full original file (`.MP4` / `.JPG` / `.DNG`) | Supports arbitrary byte `offset` and `length`; on `type = 0x01` RAW handles, streams the full TIFF/DNG (`49 49 2A 00`, observed `95,850,898` B at 64 MP); panorama component photos replace bytes `14..17` (`01 00 00 00`) with `00 00 00 <sub_index 1..N>` (**Captured, File**) |
 | `0x01` | Compact grid thumbnail JPEG | Valid JPEG (`FF D8 FF E0`/`DB`); observed `10,448` B on a photo and `2,163` B on a video (**Captured, Live-tested, File**) |
 | `0x02` | HD thumbnail / screennail JPEG | Request `offset = 0`, `length = 0xFFFFFFFF`; observed `1280×720` (~28 KB) for videos and `960×720` (~220–254 KB) for photos |
 | `0x0C` | Internal camera log / cache entry | Observed automatically fetched and deleted by Mimo on connect (`handle = 0x00000364`; **Captured**) |
@@ -168,6 +168,9 @@ HTTP `Range` seeking responsive (**Captured, Live-tested, File**).
   valid 14-byte single-file `00/28` while still in live view returns
   **`0xE4`** (wrong state). Observed accepted payloads (all replied `00 00`):
 
+  - Single SD RAW photo in Mimo (`0x0064001E`, 14 B):
+    `01 1e006400 03000000 00 01000000` (Mimo capture — byte-identical to our
+    live-tested single-file layout).
   - Single SD photo (`0x00640017`, JPEG+RAW, 14 B):
     `01 17006400 01000000 00 01000000` — live-tested inside `02/10 [07]` and
     confirmed removed on post-delete manifest re-list.
