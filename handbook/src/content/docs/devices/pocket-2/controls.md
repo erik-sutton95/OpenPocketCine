@@ -18,7 +18,7 @@ Continuous zoom: 08 00 00 [speed:u8 1..9] [direction:u8]
   direction: 01 = zoom in, 00 = zoom out
   Mimo sends at ~20 Hz (50 ms interval) while held
 Stop:            08 00 00 00 00
-Reset:           09 00 00 00 00
+Query zoom:      09 00 00 00 00  (replies 00 00 00 <zoom×100 u16-LE>)
 ```
 
 Accepted `02/34` replies carry the current zoom factor (`factor × 100`, `u16-LE`)
@@ -77,3 +77,20 @@ Live-tested**):
 | Direction Lock | `04/4C` | `00 00` | Accepted `00` (**Live-tested**) |
 | Gimbal speed | `04/50` | `00 05 01 <00 Fast \| 01 Normal \| 02 Slow>` | GET `04/50 [01 04 05 06]` echoes params `04`, `05`, `06` (**Captured, Live-tested**) |
 | Stick | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | Same 1024 ±550 encoding as Pocket 3; send one centered packet on release |
+
+## ActiveTrack (`02/A6`, `02/A5`, `02/89`)
+
+ActiveTrack on Pocket 2 uses command set `0x02` on receiver `0x01`
+(**Captured, Accepted, Status**):
+
+- **Start tracking (`02/A6`, 21 bytes):**
+  `01 01 00 02 <id:u8> <cx:f32-LE> <cy:f32-LE> <w:f32-LE> <h:f32-LE>` (normalized
+  `[0, 1]` bounding box), reply `00`.
+- **Stop tracking (`02/A6`, 21 bytes):** 21 zero bytes (`00×21`), reply `00`.
+- **State poll (`02/A5 [00]`):** Observed 4-byte replies `03 00 00 00`
+  (standby before start), `00 01 00 00` (tracking active), and `02 00 00 00`
+  (stopped after `02/A6 [00×21]`).
+- **Live tracked box push (`02/89`, 23 bytes, ~14 Hz, `01 → 02`):**
+  7-byte header (`01 00 00 00 00 a0 41` across 284 captured frames) followed by
+  `<cx:f32-LE> <cy:f32-LE> <w:f32-LE> <h:f32-LE>`. Coordinates tracked the
+  moving box continuously and reset to `(0, 0, 0, 0)` immediately upon stop.

@@ -62,20 +62,25 @@ sub-header, with `wlen & 0x1000` marking the last chunk). Concatenate chunk
 payloads in `seq` order to obtain:
 
 - Bytes `0..3`: `count` (`u32-LE`)
-- Bytes `4..7`: `total_len` (`u32-LE`, equal to `8 + count * 67`)
-- Followed by `count` fixed **67-byte** entries (**Captured, File, Live-tested**):
+- Bytes `4..7`: `total_len` (`u32-LE`, equal to `8 + count * entry_size`)
+- Followed by `count` fixed-size entries: **67 bytes** for standard `0x0d`
+  queries (`e[17] = 0x31`), or **63 bytes** for quick-refresh `0x00` queries
+  (`e[17] = 0x2d`, which omit a 4-byte metadata tag) (**Captured, File,
+  Live-tested**):
 
 | Offset | Type | Field | Notes |
 | --- | --- | --- | --- |
 | `0..3` | `u32-LE` | FAT timestamp | `(FAT date << 16) \| FAT time` |
-| `4..7` | `u32-LE` | File size | Exact byte size of original `.MP4` or `.JPG` |
+| `4..7` | `u32-LE` | File size | Exact byte size of original `.MP4` or `.JPG` (`246` B placeholder on panorama group entries) |
 | `8..11` | `u32-LE` | File handle | `folder = handle >> 16` (e.g., `100`), `index = handle & 0xFFFF` (e.g., `17` → `DCIM/100MEDIA/DJI_0017.MP4`) |
 | `12..13` | `u16-LE` | Duration | Seconds (video) |
 | `14` | `u8` | FPS code | Standard DJI FPS code (`01` = 24, `03` = 30, …) |
-| `15` | `u8` | Resolution code | Standard DJI resolution code (`0x10` = 4K, `0x1F` = 2.7K, `0x0A` = 1080p) |
-| `16` | `u8` | File type | `0x00` photo, `0x03` video |
+| `15` | `u8` | Resolution / RAW flag | Standard DJI resolution code on videos (`0x10` = 4K, `0x1F` = 2.7K, `0x0A` = 1080p); `0x01` on JPEG+RAW photos vs `0x00` on JPEG-only |
+| `16` | `u8` | File type | `0x00` photo, `0x03` video, **`0x04` panorama group** |
+| `17` | `u8` | Extension length | `0x31` (49 B → 67-byte entry) for `0x0d` queries; `0x2D` (45 B → 63-byte entry) for `0x00` queries |
+| `21..22` (pano) | `u8, u8` | Panorama metadata | On `type = 0x04`: `e[21]` = pano type (`05` 180°, `07` 3×3), `e[22]` = component count (`04` or `09`) |
 | `23` / `24` | `u8` | Favorite flag | `0x01` starred, `0x00` unstarred: byte **`23`** on photos (after `e[22] = 0x03`), byte **`24`** on videos (after `e[23] = 0x03`) |
-| `41..44` | `u32-LE` | `.LRF` proxy size | Exact byte size of the low-resolution MP4 proxy (videos only; `0` on Slow Motion clips; verified `1,432,984` B against reassembled `.LRF`) |
+| `entry_size - 26` (`41..44` in 67 B) | `u32-LE` | `.LRF` proxy size | Exact byte size of the low-resolution MP4 proxy (videos only; `0` on Slow Motion clips; verified `1,432,984` B against reassembled `.LRF`) |
 
 After receiving the final manifest chunk, send a 14-byte completion ACK over
 UDP 9004 (**Captured, Live-tested**):
@@ -99,8 +104,10 @@ sub-command **`0x20`** payload (**Captured, Accepted, Live-tested, File**):
 
 | `data_type` | Resource | Notes |
 | --- | --- | --- |
-| `0x00` | Full original file (`.MP4` / `.JPG`) | Supports arbitrary byte `offset` and `length` |
-| `0x02` | Thumbnail / screennail JPEG | Request `offset = 0`, `length = 0xFFFFFFFF`; observed `1280×720` (~28 KB) for videos and `960×720` (~220–254 KB) for photos |
+| `0x00` | Full original file (`.MP4` / `.JPG`) | Supports arbitrary byte `offset` and `length`; panorama component photos replace bytes `14..17` (`01 00 00 00`) with `00 00 00 <sub_index 1..N>` (**Captured**) |
+| `0x01` | Compact grid thumbnail JPEG | Observed ~10 KB JPEG (`10,448` B payload after 13-byte header; **Captured**) |
+| `0x02` | HD thumbnail / screennail JPEG | Request `offset = 0`, `length = 0xFFFFFFFF`; observed `1280×720` (~28 KB) for videos and `960×720` (~220–254 KB) for photos |
+| `0x0C` | Internal camera log / cache entry | Observed automatically fetched and deleted by Mimo on connect (`handle = 0x00000364`; **Captured**) |
 | `0x12` | `.LRF` low-resolution video proxy MP4 | Supports arbitrary byte `offset` and `length` (enables HTTP `206` seeking to `ftyp` head and `moov` tail) |
 
 ### Chunk framing (`00/27` type `0x21`) and 16-bit sequence slicing
@@ -148,7 +155,25 @@ HTTP `Range` seeking responsive (**Captured, Live-tested, File**).
   `00 00` but leaves the file starred. Independent manifest re-lists confirmed
   a single-byte `00 → 01 → 00` round trip on **byte 23** for a photo and
   **byte 24** for a video.
-- **Delete (`00/28`):** Sending the Nano/Pocket 3 18-byte `00/28` payload
+- **Delete (`00/28`):** Pocket 2 omits the trailing 4-byte `01 01 00 00` suffix
+  used by Nano and Pocket 3, giving a length of **`1 + 4×count + 9` bytes**
+  (**Captured, Accepted**):
+
+  ```text
+  00/28 (1 + 4*N + 9 B):
+    <count:u8> <handle[0..N-1]:u32-LE> <counter:u32-LE> 00 <tail_count:u32-LE>
+  ```
+
+  Observed accepted payloads (both replied `00 00`):
+
+  - Two SD card photos (`0x00640012` and `0x00640013`, 18 B):
+    `02 12006400 13006400 01000000 00 02000000`
+  - Single internal entry (`0xC0000364`, 14 B):
+    `01 640300c0 00000000 00 00000000`
+
+  Sending the Nano/Pocket 3 18-byte single-file payload
   (`01 <handle> <counter> 00 01 00 00 00 01 01 00 00`) returns **`0xE1`**
-  without deleting the file (**Live-tested**). The Pocket 2 delete layout
-  remains uncaptured.
+  without deleting the file because the extra 4 trailing bytes exceed Pocket 2's
+  14-byte single-file layout (**Live-tested**). Standalone live verification of
+  a 14-byte single-file SD delete (`01 <handle> <counter> 00 01000000`) with
+  post-delete manifest readback remains to be run.

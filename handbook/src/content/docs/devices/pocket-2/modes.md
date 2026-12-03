@@ -16,6 +16,7 @@ camera work mode (`02/10`) (**Captured, Accepted, Status, Live-tested**):
 | Target mode | Step 1 | Step 2 (`02/10`) | Notes |
 | --- | --- | --- | --- |
 | Photo | `02/6A`: `01 6F 01 00 00 00` | `00` (photo work mode) | Single photo; live view switches to `960×720` in 4:3 |
+| Panorama | `02/6A`: `07 80 02 00 00 00` | `00` | Reflected in `02/81[57] = 0x07`; select type via `02/6E` (`05` = 180°, `07` = 3×3) (**Captured, Accepted, Status**) |
 | Video | `02/6C`: `00` + 15 zero bytes | `01` (video work mode) | Standard video |
 | Slow Motion | `02/6C`: `02` + 15 zero bytes | `01` | 1080p 120 fps (4×) / 240 fps (8×) |
 | Hyperlapse | `02/6C`: `0B 00 00 FF` + 12 zero bytes | `01` | Sub-mode `0x0B` |
@@ -36,6 +37,12 @@ slightly before `02/81` clears byte 73. On Pocket 2, Timelapse always runs under
   `02/02 [00]` stops recording (**Accepted, Status, Live-tested**).
 - **Photo / Timelapse:** `02/01 [01]` triggers a photo (and `02/01 [01]` /
   `[00]` starts/stops Timelapse) (**Accepted, Status, Live-tested**).
+- **Panorama:** `02/6E [05]` selects **180°** (4 component photos, echoed in
+  `02/81[61] = 0x05`) and `02/6E [07]` selects **3×3** (9 component photos,
+  echoed in `02/81[61] = 0x07`). Trigger capture with **`02/01 [07]`** (sets
+  `02/81[56] = 0x01` and `02/80[0] |= 0x20`). Both component counts were
+  corroborated in the resulting TCP 6001 manifest entries (`type = 0x04`) and
+  Mimo's subsequent sub-photo downloads (**Captured, Accepted, Status**).
 
 ## Video and photo formats
 
@@ -89,8 +96,11 @@ All classic exposure and color commands were accepted and verified on hardware
 | Exposure compensation | `02/2E` | `10` = 0 EV (third-stop offset from `0x10`) | Read back in `02/81` byte 6 |
 | White balance | `02/2C` | `00 <K/100> 00 00 00` Auto; `06 <K/100> 00 00 00` Manual | Read back via `02/2D` |
 | Color profile | `02/42` | `00` Normal, **`34` D-Cinelike** | Read back in `02/81` byte 31 (**Accepted, Status, Live-tested**) |
-| Audio DSP GET | `02/A0` | Empty GET → **10-byte** reply (e.g., `00 c3 00 1d 05 04 32 05 <2 live bytes>`) | Differs from Pocket 3's 27-byte and Pocket 4 Pro's 26-byte blobs; bytes `8..9` vary continuously (**Captured, Live-tested**) |
-| `02/8E` parameters | `02/8E` | `0x000F` (ISO ceiling) and `0x0020` (audio channel) return `00`; `0x0038` (Selfie Flip) returns **`0xE3`** | Selfie Flip is not present on Pocket 2 (**Captured, Live-tested**) |
+| Touch AF and spot metering | `02/22`, `02/30`, `02/68`, `02/32` | `02/22 [02]`, `02/30 [<x:f32> <y:f32> 00×13]`, `02/68 [08]`, `02/32 [<idx:u8> 00×19]` | 10/10 captured taps match `idx = round(y * 8) * 12 + round(x * 12)` on a 12×8 AE grid; `02/68 [02]` observed on live-view init (**Captured, Accepted**) |
+| Glamour Effects | `02/8E` (`0x0025`) | 12-byte blob: `[master:00\|01] [s1..s6:u8 0..100] 00×5` | Default off blob `00 46 14 19 32 14 00 00 00 00 00 00`; master and all 6 slider bytes swept independently and replied `00 01` (differs from Pocket 3's 62-byte `0x0039`; **Captured, Accepted**) |
+| Audio channel | `02/8E` (`0x0020`) | `01 01 20 00 01 01` Mono; `… 02` Stereo | Replies `00 01`; matches Pocket 4 Pro channel encoding (**Captured, Accepted**) |
+| Audio DSP GET / SET | `02/A0`, `02/9F` | `02/A0` returns **10 bytes** (`00` + 9 bytes, last 2 live-varying); `02/9F` writes **27 bytes** (those 9 bytes + 18 zero bytes) | Wind off/on toggles byte 2 bit 0 (`14` ↔ `15`); Direction + Audio Zoom matches Pocket 3 (`c3/15` All + Audio Zoom, `83/35` Front, `83/b5` Front & Back); byte 3 stepped `01 → 05 → 09` with `02/A0` echo (**Captured, Accepted, Status**) |
+| Other `02/8E` parameters | `02/8E` | GETs succeed for `0x0002`, `0x0007`, `0x000F`, `0x0016`, `0x001D` (3 B), `0x001E`, `0x0024`; `0x0014` and `0x0038` (Selfie Flip) return **`0xE3`** | Selfie Flip is not present on Pocket 2 (**Captured, Live-tested**) |
 
 ## Live telemetry (`02/80` and `02/81`)
 
@@ -113,6 +123,9 @@ from two unsolicited ~10 Hz pushes on command set `0x02`:
 | `6` | `u8` | Configured EV | Third-stops from `0x10` (`(b6 - 16) / 3`) |
 | `31` | `u8` | Color mode | `0x00` Normal, `0x34` D-Cinelike |
 | `47` | `i8` | Light meter | Signed exposure meter indication |
+| `56` | `u8` | Capture busy | `0x01` while Panorama shutter is executing |
+| `57` | `u8` | Active photo sub-mode | `0x01` Single Photo, `0x07` Panorama |
+| `61` | `u8` | Panorama type | `0x05` 180° (4 shots), `0x07` 3×3 (9 shots) |
 | `72` | `u8` | Photo sub-mode | `0x01` Single Photo, `0x06` Timelapse |
 | `73` | `u8` | Video sub-mode | `0x00` Video, `0x02` Slow Motion, `0x0B` Hyperlapse |
 | `75..80` | `u8, u16, u16, u8` | Lapse parameters | Save mode, interval, duration, ratio |
