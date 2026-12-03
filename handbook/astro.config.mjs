@@ -58,6 +58,18 @@ export default defineConfig({
           items: [
             { label: 'Device references', slug: 'devices' },
             {
+              label: 'Osmo Pocket 2', translations: { 'zh-TW': 'Osmo Pocket 2' }, collapsed: true,
+              items: [
+                { label: 'Overview and evidence', slug: 'devices/pocket-2' },
+                { label: 'Command comparison', slug: 'devices/pocket-2/commands' },
+                { label: 'Connection and live view', slug: 'devices/pocket-2/connection' },
+                { label: 'Modes, settings and telemetry', slug: 'devices/pocket-2/modes' },
+                { label: 'Zoom and gimbal controls', slug: 'devices/pocket-2/controls' },
+                { label: 'Media library over TCP 6001', slug: 'devices/pocket-2/media' },
+                { label: 'Coverage and implementation', slug: 'devices/pocket-2/coverage' },
+              ],
+            },
+            {
               label: 'Osmo Pocket 3', translations: { 'zh-TW': 'Osmo Pocket 3' }, collapsed: true,
               items: [
                 { label: 'Overview and evidence', slug: 'devices/pocket-3' },

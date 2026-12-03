@@ -1,0 +1,104 @@
+---
+title: Pocket 2 modes, settings and telemetry
+description: Capture mode switching via 02/6A and 02/6C + 02/10, 0x1F 2.7K video, 16/64 MP photo, D-Cinelike (0x34), and 02/81 shot telemetry.
+---
+
+Part of the [Osmo Pocket 2 reference](../).
+Read the overview for hardware scope and evidence levels.
+
+## Shooting modes
+
+Pocket 2 does **not** use `02/E1` to switch shooting modes and has no Super
+Night / Low-Light capture mode. Instead, modes switch via a two-step sequence:
+configure the photo or video sub-mode (`02/6A` or `02/6C`), then select the
+camera work mode (`02/10`) (**Captured, Accepted, Status, Live-tested**):
+
+| Target mode | Step 1 | Step 2 (`02/10`) | Notes |
+| --- | --- | --- | --- |
+| Photo | `02/6A`: `01 6F 01 00 00 00` | `00` (photo work mode) | Single photo; live view switches to `960×720` in 4:3 |
+| Video | `02/6C`: `00` + 15 zero bytes | `01` (video work mode) | Standard video |
+| Slow Motion | `02/6C`: `02` + 15 zero bytes | `01` | 1080p 120 fps (4×) / 240 fps (8×) |
+| Hyperlapse | `02/6C`: `0B 00 00 FF` + 12 zero bytes | `01` | Sub-mode `0x0B` |
+| Timelapse | `02/6A`: `06 ...` (photo sub-mode `0x06`) | `00` | Uses photo work mode `00`, distinguished by `02/81` photo type `0x06` |
+| Media download | (none) | `07` | Pauses live view for TCP 6001 gallery transfers; leave with `02/10 [00]` or `[01]` |
+
+### Avoiding transient Timelapse misdetection
+
+In Photo mode (`work_mode == 0`), Pocket 2 can leave `02/81` byte 73 (`video_mode`)
+at `0x05`. When switching Photo → Video, `02/80` can report `work_mode == 1`
+slightly before `02/81` clears byte 73. On Pocket 2, Timelapse always runs under
+`work_mode == 0` with `photo_type == 0x06`, so `video_mode == 0x05` under
+`work_mode == 1` must **not** be mapped to Timelapse (**Captured, Live-tested**).
+
+## Recording and shutter
+
+- **Video / Slow Motion / Hyperlapse:** `02/02 [01]` starts recording and
+  `02/02 [00]` stops recording (**Accepted, Status, Live-tested**).
+- **Photo / Timelapse:** `02/01 [01]` triggers a photo (and `02/01 [01]` /
+  `[00]` starts/stops Timelapse) (**Accepted, Status, Live-tested**).
+
+## Video and photo formats
+
+Pocket 2 publishes no `00/99` capability tables (`camcap_*`). Settings read
+back via the classic GET opcodes (`02/1F`, `02/2B`, `02/29`, `02/19`, `02/13`,
+`02/2D`).
+
+### Video format (`02/18` SET / `02/19` GET)
+
+| Resolution | Code | Observed FPS codes | `02/18` payload notes |
+| --- | --- | --- | --- |
+| 4K 16:9 | `0x10` | `01` (24), `02` (25), `03` (30), `04` (48), `05` (50), `06` (60) | `[res] [fps] 01 00 00` (**Accepted, Status, Live-tested**) |
+| 2.7K 16:9 | `0x1F` | `01`–`06` (24–60 fps) | Code is **`0x1F`** (not `0x2D`); byte 2 = `01` (**Captured, Accepted, Status, Live-tested**) |
+| 1080p 16:9 | `0x0A` | `01`–`06` (24–60 fps) | `[0A] [fps] 01 00 00` (**Captured, Accepted**) |
+| 1080p Slow Motion | `0x0A` | `07` (120 fps, 4×), `08` (240 fps, 8×) | `[0A] [fps] 00 [factor] 00` (**Captured**) |
+
+### Photo format (`02/12` SET / `02/13` GET)
+
+Photo format writes two bytes `[size, ratio]` (**Captured, Accepted, Live-tested**):
+
+| Payload | Label |
+| --- | --- |
+| `04 00` | 4:3 · 16 MP |
+| `04 01` | 16:9 · 16 MP |
+| `05 00` | 4:3 · 64 MP |
+| `05 01` | 16:9 · 64 MP |
+
+## Exposure, white balance and color
+
+All classic exposure and color commands were accepted and verified on hardware
+(**Captured, Accepted, Status, Live-tested**):
+
+| Setting | Command | Observed payloads | Notes |
+| --- | --- | --- | --- |
+| Exposure mode | `02/1E` | `01 00` Auto, `04 00` Manual | Read back via `02/1F` |
+| ISO | `02/2A` | Standard DJI ISO index (`03`=100, `04`=200, …) | Read back via `02/2B` and `02/81` |
+| Shutter | `02/28` | `01 <denom\|0x8000 u16-LE> <decimal> 00 00 00` | Read back via `02/29` and `02/81` |
+| Exposure compensation | `02/2E` | `10` = 0 EV (third-stop offset from `0x10`) | Read back in `02/81` byte 6 |
+| White balance | `02/2C` | `00 <K/100> 00 00 00` Auto; `06 <K/100> 00 00 00` Manual | Read back via `02/2D` |
+| Color profile | `02/42` | `00` Normal, **`34` D-Cinelike** | Read back in `02/81` byte 31 (**Accepted, Status, Live-tested**) |
+
+## Live telemetry (`02/80` and `02/81`)
+
+Because Pocket 2 does not push `00/99` topics, live monitoring telemetry comes
+from two unsolicited ~10 Hz pushes on command set `0x02`:
+
+- **`02/80` (camera status):** Uses the shared layout (`record_state` in
+  `b0 >> 6`, `photo_busy` in `b0 & 0x38`, `storing` in `b2 & 0x08`, `work_mode`
+  in `b4`: `0` photo/timelapse, `1` video, `2` body playback, **`7` app media
+  download**; storage MB in `b5..b12`, remaining shots/time in `b13..b20`,
+  elapsed seconds in `b29..b30`). Byte 57 is zero on Pocket 2.
+- **`02/81` (shot parameters):** Supplies live values that newer models move
+  into `cam_expo_param`, `cam_image_effect`, `cam_lapse_param`, and
+  `cam_lens_state` (**Captured, Status, Live-tested**):
+
+| Offset | Type | Field | Notes |
+| --- | --- | --- | --- |
+| `0..1` | `u16-LE` | ISO | Live ISO value (works in Auto and Manual) |
+| `2..4` | `u16-LE + u8` | Shutter | Same reciprocal/decimal encoding as `02/28` |
+| `6` | `u8` | Configured EV | Third-stops from `0x10` (`(b6 - 16) / 3`) |
+| `31` | `u8` | Color mode | `0x00` Normal, `0x34` D-Cinelike |
+| `47` | `i8` | Light meter | Signed exposure meter indication |
+| `72` | `u8` | Photo sub-mode | `0x01` Single Photo, `0x06` Timelapse |
+| `73` | `u8` | Video sub-mode | `0x00` Video, `0x02` Slow Motion, `0x0B` Hyperlapse |
+| `75..80` | `u8, u16, u16, u8` | Lapse parameters | Save mode, interval, duration, ratio |
+| `89..90` | `u16-LE` | Live zoom factor | Zoom × 100 (`100` = 1.0×, `200` = 2.0×, up to `800` = 8.0× observed in Photo) |

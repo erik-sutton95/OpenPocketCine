@@ -1,0 +1,41 @@
+---
+title: Pocket 2 command comparison
+description: Index of verified Osmo Pocket 2 command families and boundaries versus Pocket 3 and Pocket 4 Pro.
+---
+
+Use this index with the [survey scope and evidence levels](../) and the
+[shared command catalog](../../../protocol/commands/). Follow each evidence
+link for exact payloads, observed replies, status readbacks, and limits.
+A matching opcode does not imply matching payloads or receivers on Pocket 2.
+
+## Captured and verified command families
+
+| Family | Commands | Pocket 2 evidence |
+| --- | --- | --- |
+| BLE pairing and SoftAP credentials | `07/45`, `07/46`, `07/07`, `07/0E` | [BLE pairing via receiver `0x1B`](../connection/#bluetooth-le-and-do-it-all-handle-pairing); ~0.8 s post-subscribe settle delay |
+| Battery telemetry | `05/06` | [Battery push over BLE and UDP](../connection/#battery-telemetry-0506); replaces `0D/02` |
+| UDP 9004 session and live view | `00/00`, `00/2B`, `03/DA`, `02/54`, `07/07` | [UDP 9004 datalink and live-view trigger](../connection/#udp-9004-datalink-and-live-view-trigger); no TCP 7001 poke, no `09/A8` |
+| Shooting mode | `02/6A`, `02/6C`, `02/10` | [Two-step mode switching](../modes/#shooting-modes); `02/E1` is not used |
+| Recording and shutter | `02/02`, `02/01` | [Recording and shutter](../modes/#recording-and-shutter) |
+| Video and photo formats | `02/18`, `02/19`, `02/12`, `02/13` | [Video formats (`0x1F` 2.7K) and 16/64 MP photo](../modes/#video-and-photo-formats) |
+| Exposure, WB and color | `02/1E`, `02/2A`, `02/28`, `02/2C`, `02/2E`, `02/42` | [Exposure, white balance and D-Cinelike (`0x34`)](../modes/#exposure-white-balance-and-color) |
+| Live shot telemetry | `02/80`, `02/81` | [Unsolicited status and shot parameters](../modes/#live-telemetry-0280-and-0281); no `00/99` topics |
+| Zoom | `02/34` | [Continuous zoom and reset](../controls/#zoom-0234); `02/B8` does not move zoom |
+| Gimbal | `04/05`, `04/4C`, `04/50`, `04/01` | [45-byte attitude, modes and speed](../controls/#gimbal-controls) |
+| Media library | `02/10`, `07/45` (TCP 6001), `00/26`, `00/27` | [TCP 6001 gallery transport](../media/); no HTTP port 80 server |
+
+## Differences to preserve
+
+| Area | Pocket 2 boundary |
+| --- | --- |
+| BLE Wi-Fi module address | Pairing (`07/45`) and SoftAP queries (`07/07`, `07/0E`) address `0x1B` (Do-It-All Handle), not `0x07`. |
+| Connection startup | No TCP 7001 poke and no `09/A8` live enable. Link packets (`HANDSHAKE`, `ACK`) use `seq = 0`, `HANDSHAKE` repeats every 0.5 s, and live view is triggered by piggybacking `02→01 00/00 [01 00]` (flags `0x00`) onto `ACK` every 0.5 s. |
+| Video header and audio | Access units above 64 KB use a 24-bit size (`b4 \| b5<<8 \| b7<<16`) with `b6 = 0xFF`. Interleaved AAC audio packets carry the same `00 00 01 FF` marker with `b9 = 0x24` (`0x11` is H.264 video) and must be skipped. |
+| Status topics and modes | Pocket 2 does not publish `00/99` capability/exposure topics or accept `02/E1`. Live exposure, D-Cinelike (`0x34`), timelapse/hyperlapse settings, and zoom factor push in `02/81`, and modes switch via `02/6A` / `02/6C` + `02/10`. |
+| 2.7K resolution and `02/18` | 2.7K 16:9 uses resolution code `0x1F` (not `0x2D`), and normal Video `02/18` sets byte 2 to `0x01`. |
+| Zoom | Digital zoom uses `02/34` (`08 00 00 <speed> <dir>`) at ~20 Hz with `08 00 00 00 00` stop. Pocket 3's `02/B8` replies `00` without changing zoom. |
+| Gimbal modes | `04/4C` uses second byte `0x00` (`02 00`, `01 00`, `00 00`) rather than Pocket 3's `0x08`, and returns `0x06` when already in that base mode (e.g., switching Follow ↔ Tilt Locked); still send `04/50` afterward. `04/05` attitude is 45 bytes, not 50 bytes. |
+| Media transport | Port 80 HTTP is closed. Media mode enters with `02/10 [07]` (leaving with `02/10 [00]` or `[01]`). `00/26` requests go over UDP 9004 while `00/27` manifests (67-byte fixed records) and `0x21` file chunks stream over TCP 6001. |
+
+See [coverage and implementation limits](../coverage/) for what remains
+unqualified before adding Pocket 2 to OpenPocketCine.

@@ -1,0 +1,104 @@
+---
+title: Pocket 2 connection and live view
+description: BLE pairing via receiver 0x1B, UDP 9004 datalink differences, 00/00 live-view trigger, 24-bit AVC headers, and AAC audio skip.
+---
+
+Part of the [Osmo Pocket 2 reference](../).
+Read the overview for hardware scope and evidence levels.
+
+## Bluetooth LE and Do-It-All Handle pairing
+
+The Do-It-All Handle advertises DJI manufacturer data under company ID `0x08AA`
+with model ID **`0x0087`** (little-endian `87 00`) and a BLE local name of the
+form `DJIPocket-XXXXXX` (**Live-tested**).
+
+GATT uses the same `FFF4` / `FFF5` characteristics as the
+[shared BLE pairing flow](../../../protocol/ble/), with three Pocket 2
+differences (**Live-tested**):
+
+1. **Post-subscribe settle delay:** Wait ~0.8 s after enabling notifications on
+   `FFF4` / `FFF5` before sending the first DUML frame. Sending immediately
+   drops the initial pairing request until retry.
+2. **Receiver `0x1B`:** Send pairing (`07/45`), SoftAP SSID (`07/07`), and
+   SoftAP password (`07/0E`) to receiver **`0x1B`** (the Do-It-All Handle Wi-Fi
+   module) instead of `0x07`.
+3. **No `00/2B` or `53/10` wake sequence:** Pairing and credential reads
+   succeed directly on `0x1B` without the Nano/Pocket 3 wake frames.
+
+Once credentials arrive, join the camera's WPA2-PSK SoftAP (`192.168.2.1`).
+
+## Battery telemetry (`05/06`)
+
+Pocket 2 pushes battery state via **`05/06`** rather than `0D/02`, both over
+BLE notifications and over UDP 9004 (**Captured, Status, Live-tested**):
+
+| Offset | Type | Field | Notes |
+| --- | --- | --- | --- |
+| `12..13` | `u16-LE` | Voltage | Millivolts (e.g., `7718`–`8317` mV observed) |
+| `14..15` | `i16-LE` | Current | Milliamps |
+| `23..24` | `i16-LE` | Temperature | Tenths of °C (e.g., `470` = 47.0 °C) |
+| `25` | `u8` | Charge percent | `0`–`100` |
+
+## UDP 9004 datalink and live-view trigger
+
+Pocket 2 listens directly on **UDP 9004** with **no TCP 7001 poke** (TCP 7001
+is closed; **Live-tested**). The 8-byte UDP link header and 40-byte `HANDSHAKE`
+body match [DUML transport](../../../protocol/duml-transport/), with the
+following Pocket 2 transport requirements (**Captured, Live-tested**):
+
+1. **Zero sequence on link packets:** Both `Packet.HANDSHAKE` (type `0`) and
+   `Packet.ACK` (type `4`) carry header `seq = 0`.
+2. **Periodic `HANDSHAKE` keepalive:** Repeat the 40-byte `HANDSHAKE` packet
+   every ~0.5 s (every 20 ACK ticks at 25 ms).
+3. **ACK-piggybacked live-view trigger (`00/00 [01 00]`):** Replace the
+   trailing `00 00` of the 26-byte `ACK` body with `<u16-LE length><frame>`
+   carrying a 15-byte DUML frame every ~0.5 s:
+
+   ```text
+   Sender:   0x02 (app)
+   Receiver: 0x01 (camera)
+   Flags:    0x00 (no reply)
+   Command:  0x00/0x00
+   Payload:  01 00
+   ```
+
+   In isolated bisection tests on the physical Pocket 2, omitting this single
+   ACK-piggybacked `00/00 [01 00]` frame produced zero video packets; enabling it
+   started H.264 video in under 1 s (**Live-tested**). `09/A8` is not used.
+
+4. **`DATA` routing and counter:** Number `Packet.DATA` (type `5`) routing from
+   the camera's last acknowledged cursor (from type `1` offset 26), with the
+   1-byte `data_count` field starting at **`1`** (not `0`).
+5. **Startup and presence commands:** Send the following on UDP 9004 right
+   after handshake, and repeat periodically in presence keepalive
+   (**Captured, Live-tested**):
+
+| Command | Receiver | Payload | Purpose |
+| --- | --- | --- | --- |
+| `00/2B` | `0xF0` | `04 00` | Session keepalive |
+| `03/DA` | `0x03` | `05 FF FF FF FF` | Gimbal app presence |
+| `02/54` | `0x01` | Local date/time (`u16 year`, `u8 month, day, hour, min, sec`, `u16 tz_min`) | Camera clock sync |
+| `07/07` | `0x1B` | (empty) | Wi-Fi module presence poll |
+
+## Live-view video (H.264) and interleaved audio
+
+Live view arrives as UDP `Packet.VIDEO` (type `2`) carrying Annex-B **H.264**
+only (no HEVC/H.265):
+
+- **Resolution:** `1280×720` in 16:9 modes (Video, Slow Motion, Timelapse,
+  Hyperlapse) and `960×720` in 4:3 Photo mode (**Live-tested**).
+- **Frame rate:** Matches the camera's configured capture rate (e.g., 24 fps
+  at 4K 24 fps, ~4–8 Mbit/s observed; **Live-tested**).
+
+Each access unit begins with a 16-byte picture header (`00 00 01 FF`, byte 8
+`0x90`), with two Pocket 2 rules that differ from the simple `u32` parser used
+on newer models (**Captured, Live-tested**):
+
+| Check | Meaning | Handling |
+| --- | --- | --- |
+| `header[9] == 0x24` | Interleaved AAC audio packet (`0x11` is H.264 video) | Skip the entire packet when assembling H.264 access units; otherwise audio bytes corrupt or inflate frame truncation counts. |
+| `header[6] == 0xFF` | 24-bit picture size encoding (observed on keyframes > 64 KB, up to ~223 KB) | Compute `size = header[4] \| (header[5] << 8) \| (header[7] << 16)` instead of reading `header[4..7]` as a standard `u32-LE`. |
+
+Across a 62,984-packet Mimo capture (2,704 video frames, including 58 frames
+larger than 64 KB and interleaved AAC packets), applying both rules decoded
+all keyframes cleanly with zero decode errors (**File, Live-tested**).

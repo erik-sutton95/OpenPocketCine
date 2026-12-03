@@ -1,0 +1,73 @@
+---
+title: Pocket 2 zoom and gimbal controls
+description: 02/34 continuous zoom, 45-byte 04/05 gimbal attitude, 04/4C and 04/50 mode/speed commands, and the 0x06 already-in-mode reply.
+---
+
+Part of the [Osmo Pocket 2 reference](../).
+Read the overview for hardware scope and evidence levels.
+
+## Zoom (`02/34`)
+
+Pocket 2 does **not** respond to Pocket 3's `02/B8` zoom command (the camera
+replies `00`, but zoom remains unchanged; **Live-tested**). Digital zoom on
+Pocket 2 uses **`02/34`** (receiver `0x01`), a 5-byte payload
+(**Captured, Accepted, Status, Live-tested**):
+
+```text
+Continuous zoom: 08 00 00 [speed:u8 1..9] [direction:u8]
+  direction: 01 = zoom in, 00 = zoom out
+  Mimo sends at ~20 Hz (50 ms interval) while held
+Stop:            08 00 00 00 00
+Reset:           09 00 00 00 00
+```
+
+Accepted `02/34` replies carry the current zoom factor (`factor × 100`, `u16-LE`)
+at reply payload bytes `3..4` (for example `00 00 00 64 00` = 1.00×,
+`00 00 00 C8 00` = 2.00×, `00 00 00 90 01` = 4.00×). Live zoom also pushes
+continuously in `02/81` bytes `89..90` (`u16-LE / 100`).
+
+Observed resolution/mode ceilings (**Captured, Live-tested**):
+
+| Mode / resolution | Observed zoom ceiling |
+| --- | --- |
+| 4K 16:9 Video | 2.0× |
+| 2.7K 16:9 Video | 3.0× |
+| 1080p 16:9 Video | 4.0× |
+| Photo (16 MP / 64 MP) | Up to 8.0× observed in Mimo capture |
+
+Because `02/34` provides smooth continuous movement with 10 Hz `02/81` zoom
+readback, discrete stop buttons (`1×`, `2×`, `3×`, `4×`) can be implemented as
+a short closed-loop ramp at 20 Hz that sends `08 00 00 00 00` once `02/81`
+reaches the target or stops advancing (**Live-tested**). No direct absolute
+zoom-factor `02/34` payload was observed in the Mimo captures.
+
+## Gimbal controls
+
+Pocket 2 gimbal commands address receiver `0x04` on command set `0x04`, closely
+following the [Pocket 3 gimbal model](../../pocket-3/controls/#gimbal-controls)
+with three model-specific differences (**Captured, Accepted, Status,
+Live-tested**):
+
+1. **45-byte `04/05` attitude push:** Pocket 2's unsolicited `04/05` gimbal
+   attitude push is **45 bytes** (not 50 bytes as on Pocket 3 / 4 Pro). Pan
+   (`i16-LE` at offset `4`, 0.1°), tilt (`-i16-LE` at offset `20`, 0.1°), and
+   mode family (`byte 6 >> 6`: `0` Direction Lock, `1` FPV, `2` Follow / Tilt
+   Locked) occupy the same offsets.
+2. **`04/4C` second byte is `0x00`:** Gimbal mode writes use `02 00` (Follow /
+   Tilt Locked), `01 00` (FPV), and `00 00` (Direction Lock) rather than Pocket
+   3's `0x08`. Recenter (`FE 08`) and 180° flip (`FE 09`) are unchanged.
+3. **`0x06` reply when already in base mode:** Sending `04/4C [02 00]` when the
+   gimbal is already in Follow or Tilt Locked returns status byte **`0x06`**
+   instead of `0x00`. Do **not** abort the two-command sequence on `0x06` —
+   proceed with `04/50` to toggle Tilt Lock on or off (**Captured, Live-tested**).
+
+| Action | Commands | Payload | Notes |
+| --- | --- | --- | --- |
+| Recenter | `04/4C` | `FE 08` | Accepted `00` (**Live-tested**) |
+| Turn 180° | `04/4C` | `FE 09` | Accepted `00` (**Live-tested**) |
+| Follow | `04/4C` + `04/50` | `02 00`, then `00 04 01 00` | Tolerate `0x06` on `04/4C`; `04/50` replies `00 00` (**Live-tested**) |
+| Tilt Locked | `04/4C` + `04/50` | `02 00`, then `00 04 01 01` | Tolerate `0x06` on `04/4C`; `04/50` replies `00 00` (**Live-tested**) |
+| FPV | `04/4C` | `01 00` | `04/05` `b6 >> 6` changes to `1` (**Live-tested**) |
+| Direction Lock | `04/4C` | `00 00` | Accepted `00` (**Live-tested**) |
+| Gimbal speed | `04/50` | `00 05 01 <00 Fast \| 01 Normal \| 02 Slow>` | GET `04/50 [01 04 05 06]` echoes params `04`, `05`, `06` (**Captured, Live-tested**) |
+| Stick | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | Same 1024 ±550 encoding as Pocket 3; send one centered packet on release |
