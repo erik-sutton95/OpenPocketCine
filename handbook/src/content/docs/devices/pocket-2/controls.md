@@ -48,11 +48,17 @@ following the [Pocket 3 gimbal model](../../pocket-3/controls/#gimbal-controls)
 with three model-specific differences (**Captured, Accepted, Status,
 Live-tested**):
 
-1. **45-byte `04/05` attitude push:** Pocket 2's unsolicited `04/05` gimbal
-   attitude push is **45 bytes** (not 50 bytes as on Pocket 3 / 4 Pro). Pan
-   (`i16-LE` at offset `4`, 0.1°), tilt (`-i16-LE` at offset `20`, 0.1°), and
-   mode family (`byte 6 >> 6`: `0` Direction Lock, `1` FPV, `2` Follow / Tilt
-   Locked) occupy the same offsets.
+1. **45-byte `04/05` attitude push and quaternion:** Pocket 2's unsolicited
+   `04/05` gimbal attitude push is **45 bytes** (not 50 bytes as on Pocket 3 /
+   4 Pro). Pan (`i16-LE` at offset `4`, 0.1°), tilt (`-i16-LE` at offset `20`,
+   0.1°), mode family (`byte 6 >> 6`: `0` Direction Lock, `1` FPV, `2` Follow /
+   Tilt Locked), and the four `float32-LE` unit-quaternion components at
+   **`@24..@39`** occupy the same offsets. Across 4,703 captured 45-byte
+   frames, `@24..@39` maintained unit norm (`1.000000`) in the same
+   `(x, w, y, z)` order used by Pocket 3 / 4 Pro (0.77° median tilt delta
+   against `@20` across 474 handheld tilted Follow frames; **Captured, Status**).
+   Pocket 2 also pushes the same 5-byte `04/27` gimbal facing message (`@2` bit
+   `0x40` = facing user; **Captured, Status, Live-tested**).
 2. **`04/4C` second byte is `0x00`:** Gimbal mode writes use `02 00` (Follow /
    Tilt Locked), `01 00` (FPV), and `00 00` (Direction Lock) rather than Pocket
    3's `0x08`. Recenter (`FE 08`) and 180° flip (`FE 09`) are unchanged.

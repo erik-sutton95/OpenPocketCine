@@ -6,8 +6,10 @@ description: Physical Osmo Pocket 2 (Do-It-All Handle) protocol survey covering 
 This reference records a physical **DJI Osmo Pocket 2** (with the **Do-It-All Handle**
 attached) protocol survey conducted on **2–3 December 2026**, combining iOS
 **DJI Mimo** SoftAP packet captures with direct live hardware verification from
-an independent client. Camera `00/01` version replies reported hardware string
-`CA01 HG210.G HY` (camera module `0x01`) and `HG200` (gimbal module `0x04`).
+an independent client. Camera `00/01` version replies reported hardware strings `CA01 HG210.G HY`
+(camera module `0x01`), `HG200` (gimbal module `0x04`), and
+`ion,wms211,-0.00.29.94,202` (Do-It-All Handle `0x1B`); receiver `0x08` did
+not reply.
 
 OpenPocketCine does **not** currently implement Osmo Pocket 2 support in either
 app shell. This survey is an implementation reference for future core and shell
@@ -22,7 +24,7 @@ TCP 6001 media transfer workflows documented here.
 | Reference | Contents |
 | --- | --- |
 | [Command comparison](./commands/) | Model-specific command families and boundaries vs Pocket 3 and Pocket 4 Pro |
-| [Connection and live view](./connection/) | BLE advertisement and `0x1B` pairing, UDP 9004 datalink quirks, `00/00` live-view ping, 24-bit AVC headers, and AAC audio skip |
+| [Connection and live view](./connection/) | BLE pairing (`0x07`) and `0x1B` handle commands, UDP 9004 datalink quirks, `00/00` live-view ping, 24-bit AVC headers, and AAC audio skip |
 | [Modes, settings and telemetry](./modes/) | `02/6A`/`02/6C` + `02/10` mode switching, `02/18` video formats (`0x1F` 2.7K), `02/12` 16/64 MP photo, D-Cinelike (`0x34`), and `02/81` shot telemetry |
 | [Zoom and gimbal controls](./controls/) | `02/34` continuous zoom and reset, 45-byte `04/05` attitude, `04/4C`/`04/50` gimbal modes, and the `0x06` already-in-mode reply |
 | [Media library over TCP 6001](./media/) | `02/10 [07]` media download mode, TCP 6001 auth/keepalive, 67-byte manifests, `00/26` range fetches, and `00/27` chunk framing |

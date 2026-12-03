@@ -74,7 +74,8 @@ payloads in `seq` order to obtain:
 | `14` | `u8` | FPS code | Standard DJI FPS code (`01` = 24, `03` = 30, …) |
 | `15` | `u8` | Resolution code | Standard DJI resolution code (`0x10` = 4K, `0x1F` = 2.7K, `0x0A` = 1080p) |
 | `16` | `u8` | File type | `0x00` photo, `0x03` video |
-| `41..44` | `u32-LE` | `.LRF` proxy size | Exact byte size of the low-resolution MP4 proxy (videos only; verified `1,432,984` B against reassembled `.LRF`) |
+| `23` / `24` | `u8` | Favorite flag | `0x01` starred, `0x00` unstarred: byte **`23`** on photos (after `e[22] = 0x03`), byte **`24`** on videos (after `e[23] = 0x03`) |
+| `41..44` | `u32-LE` | `.LRF` proxy size | Exact byte size of the low-resolution MP4 proxy (videos only; `0` on Slow Motion clips; verified `1,432,984` B against reassembled `.LRF`) |
 
 After receiving the final manifest chunk, send a 14-byte completion ACK over
 UDP 9004 (**Captured, Live-tested**):
@@ -131,3 +132,23 @@ HTTP `Range` seeking responsive (**Captured, Live-tested, File**).
 ```text
 00/26: 4a 02 0f 10 <counter u32-LE> 00 00 <last_seq u32-LE> 00
 ```
+
+## Favorites (`02/BF`) and delete (`00/28`)
+
+- **Favorite (`02/BF`):** Pocket 2 uses the same **byte-1 On/Off** 15-byte
+  payload observed on [Osmo Action 6](../../action-6/coverage/#favorite-onoff-and-independent-readback),
+  not the Nano/Pocket 3 byte-11 layout (**Accepted, Status, Live-tested**):
+
+  ```text
+  02/BF (15 B):
+    01 <01 on | 00 off> <handle u32-LE> <counter u32-LE> 00 01 00 00 00
+  ```
+
+  Replies `00 00`. Varying byte 11 while leaving byte 1 at `01` also replies
+  `00 00` but leaves the file starred. Independent manifest re-lists confirmed
+  a single-byte `00 → 01 → 00` round trip on **byte 23** for a photo and
+  **byte 24** for a video.
+- **Delete (`00/28`):** Sending the Nano/Pocket 3 18-byte `00/28` payload
+  (`01 <handle> <counter> 00 01 00 00 00 01 01 00 00`) returns **`0xE1`**
+  without deleting the file (**Live-tested**). The Pocket 2 delete layout
+  remains uncaptured.

@@ -50,9 +50,15 @@ back via the classic GET opcodes (`02/1F`, `02/2B`, `02/29`, `02/19`, `02/13`,
 | 4K 16:9 | `0x10` | `01` (24), `02` (25), `03` (30), `04` (48), `05` (50), `06` (60) | `[res] [fps] 01 00 00` (**Accepted, Status, Live-tested**) |
 | 2.7K 16:9 | `0x1F` | `01`–`06` (24–60 fps) | Code is **`0x1F`** (not `0x2D`); byte 2 = `01` (**Captured, Accepted, Status, Live-tested**) |
 | 1080p 16:9 | `0x0A` | `01`–`06` (24–60 fps) | `[0A] [fps] 01 00 00` (**Captured, Accepted**) |
-| 1080p Slow Motion | `0x0A` | `07` (120 fps, 4×), `08` (240 fps, 8×) | `[0A] [fps] 00 [factor] 00` (**Captured**) |
+| 1080p Slow Motion | `0x0A` | `07` (120 fps, 4×), `08` (240 fps, 8×) | Both `[0A] [fps] 00 [factor] 00` and `[0A] [fps] 01 [factor] 00` accepted; `02/19` reads back `00 0a 07 01 44 00` / `00 0a 08 01 44 00` (**Accepted, Status, Live-tested**) |
 
-### Photo format (`02/12` SET / `02/13` GET)
+An inspected 2.5 s Slow Motion 4× recording (`1080p 120 fps`, downloaded over
+TCP 6001) decoded as `1920×1080` 8-bit `yuv420p` H.264 conformed in-camera
+to `30000/1001` fps (`212` frames, `7.07` s), with `data` and `subtitle`
+tracks, no audio track, and `lrf_size = 0` (no `.LRF` proxy generated;
+**File, Live-tested**).
+
+### Photo format (`02/12` SET / `02/13` GET) and storage (`02/16` / `02/17`)
 
 Photo format writes two bytes `[size, ratio]` (**Captured, Accepted, Live-tested**):
 
@@ -62,6 +68,13 @@ Photo format writes two bytes `[size, ratio]` (**Captured, Accepted, Live-tested
 | `04 01` | 16:9 · 16 MP |
 | `05 00` | 4:3 · 64 MP |
 | `05 01` | 16:9 · 64 MP |
+
+Photo storage (`02/16` SET / `02/17` GET) accepted and independently read back
+all three modes (**Accepted, Status, Live-tested**): `00` RAW (`02/17` → `00 00`),
+`01` JPEG (`00 01`), and `02` JPEG+RAW (`00 02`). A photo captured in JPEG+RAW
+appeared as a single 67-byte manifest entry with `e[15] = 0x01` (versus `0x00`
+for JPEG-only), and fetching `data_type = 0x00` over TCP 6001 returned the
+Exif JPEG (`FF D8 FF E1 … Exif`; **File, Live-tested**).
 
 ## Exposure, white balance and color
 
@@ -76,6 +89,8 @@ All classic exposure and color commands were accepted and verified on hardware
 | Exposure compensation | `02/2E` | `10` = 0 EV (third-stop offset from `0x10`) | Read back in `02/81` byte 6 |
 | White balance | `02/2C` | `00 <K/100> 00 00 00` Auto; `06 <K/100> 00 00 00` Manual | Read back via `02/2D` |
 | Color profile | `02/42` | `00` Normal, **`34` D-Cinelike** | Read back in `02/81` byte 31 (**Accepted, Status, Live-tested**) |
+| Audio DSP GET | `02/A0` | Empty GET → **10-byte** reply (e.g., `00 c3 00 1d 05 04 32 05 <2 live bytes>`) | Differs from Pocket 3's 27-byte and Pocket 4 Pro's 26-byte blobs; bytes `8..9` vary continuously (**Captured, Live-tested**) |
+| `02/8E` parameters | `02/8E` | `0x000F` (ISO ceiling) and `0x0020` (audio channel) return `00`; `0x0038` (Selfie Flip) returns **`0xE3`** | Selfie Flip is not present on Pocket 2 (**Captured, Live-tested**) |
 
 ## Live telemetry (`02/80` and `02/81`)
 

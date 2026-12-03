@@ -1,6 +1,6 @@
 ---
 title: Pocket 2 connection and live view
-description: BLE pairing via receiver 0x1B, UDP 9004 datalink differences, 00/00 live-view trigger, 24-bit AVC headers, and AAC audio skip.
+description: BLE pairing, Do-It-All Handle 0x1B addressing, UDP 9004 datalink differences, 00/00 live-view trigger, 24-bit AVC headers, and AAC audio skip.
 ---
 
 Part of the [Osmo Pocket 2 reference](../).
@@ -12,18 +12,22 @@ The Do-It-All Handle advertises DJI manufacturer data under company ID `0x08AA`
 with model ID **`0x0087`** (little-endian `87 00`) and a BLE local name of the
 form `DJIPocket-XXXXXX` (**Live-tested**).
 
-GATT uses the same `FFF4` / `FFF5` characteristics as the
-[shared BLE pairing flow](../../../protocol/ble/), with three Pocket 2
-differences (**Live-tested**):
+GATT uses the same `FFF4` / `FFF5` characteristics, `00/2B` session wake,
+`53/10` camera wake, and receiver **`0x07`** for pairing (`07/45`) and SoftAP
+credential reads (`07/07`, `07/0E`) as the
+[shared BLE pairing flow](../../../protocol/ble/), with short post-subscribe
+settle delays (~0.3 s after writing `01 00` to `FFF4`, ~0.25 s before pairing,
+and ~0.8 s before credential reads; **Live-tested**).
 
-1. **Post-subscribe settle delay:** Wait ~0.8 s after enabling notifications on
-   `FFF4` / `FFF5` before sending the first DUML frame. Sending immediately
-   drops the initial pairing request until retry.
-2. **Receiver `0x1B`:** Send pairing (`07/45`), SoftAP SSID (`07/07`), and
-   SoftAP password (`07/0E`) to receiver **`0x1B`** (the Do-It-All Handle Wi-Fi
-   module) instead of `0x07`.
-3. **No `00/2B` or `53/10` wake sequence:** Pairing and credential reads
-   succeed directly on `0x1B` without the Nano/Pocket 3 wake frames.
+The Do-It-All Handle Wi-Fi module also responds on receiver **`0x1B`** for
+specific commands (**Captured, Live-tested**):
+
+- **BLE `07/39 [00]` (Wi-Fi role GET):** Receiver `0x1B` replies with a single
+  byte `00` (unlike Pocket 3's 2-byte `00 00` / `00 01`); receiver `0x07` over
+  BLE and receiver `0x1B` over UDP 9004 did not reply.
+- **UDP 9004 `00/01` (version GET):** Receiver `0x1B` returns
+  `ion,wms211,-0.00.29.94,202`. Receiver `0x08` does not reply.
+- **UDP 9004 `07/07` and TCP 6001 `07/45`:** Both address `0x1B`.
 
 Once credentials arrive, join the camera's WPA2-PSK SoftAP (`192.168.2.1`).
 
