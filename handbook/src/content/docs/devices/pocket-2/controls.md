@@ -81,7 +81,7 @@ Live-tested**):
 ## ActiveTrack (`02/A6`, `02/A5`, `02/89`)
 
 ActiveTrack on Pocket 2 uses command set `0x02` on receiver `0x01`
-(**Captured, Accepted, Status**):
+(**Captured, Accepted, Status, Live-tested**):
 
 - **Start tracking (`02/A6`, 21 bytes):**
   `01 01 00 02 <id:u8> <cx:f32-LE> <cy:f32-LE> <w:f32-LE> <h:f32-LE>` (normalized

@@ -16,7 +16,7 @@ camera work mode (`02/10`) (**Captured, Accepted, Status, Live-tested**):
 | Target mode | Step 1 | Step 2 (`02/10`) | Notes |
 | --- | --- | --- | --- |
 | Photo | `02/6A`: `01 6F 01 00 00 00` | `00` (photo work mode) | Single photo; live view switches to `960×720` in 4:3 |
-| Panorama | `02/6A`: `07 80 02 00 00 00` | `00` | Reflected in `02/81[57] = 0x07`; select type via `02/6E` (`05` = 180°, `07` = 3×3) (**Captured, Accepted, Status**) |
+| Panorama | `02/6A`: `07 80 02 00 00 00` | `00` | Reflected in `02/81[57] = 0x07`; select type via `02/6E` (`05` = 180°, `07` = 3×3) (**Captured, Accepted, Status, Live-tested**) |
 | Video | `02/6C`: `00` + 15 zero bytes | `01` (video work mode) | Standard video |
 | Slow Motion | `02/6C`: `02` + 15 zero bytes | `01` | 1080p 120 fps (4×) / 240 fps (8×) |
 | Hyperlapse | `02/6C`: `0B 00 00 FF` + 12 zero bytes | `01` | Sub-mode `0x0B` |
@@ -42,7 +42,8 @@ slightly before `02/81` clears byte 73. On Pocket 2, Timelapse always runs under
   echoed in `02/81[61] = 0x07`). Trigger capture with **`02/01 [07]`** (sets
   `02/81[56] = 0x01` and `02/80[0] |= 0x20`). Both component counts were
   corroborated in the resulting TCP 6001 manifest entries (`type = 0x04`) and
-  Mimo's subsequent sub-photo downloads (**Captured, Accepted, Status**).
+  Mimo's subsequent sub-photo downloads (**Captured, Accepted, Status,
+  Live-tested** for `02/6A` + `02/6E` `02/81` round-trip).
 
 ## Video and photo formats
 
@@ -96,10 +97,10 @@ All classic exposure and color commands were accepted and verified on hardware
 | Exposure compensation | `02/2E` | `10` = 0 EV (third-stop offset from `0x10`) | Read back in `02/81` byte 6 |
 | White balance | `02/2C` | `00 <K/100> 00 00 00` Auto; `06 <K/100> 00 00 00` Manual | Read back via `02/2D` |
 | Color profile | `02/42` | `00` Normal, **`34` D-Cinelike** | Read back in `02/81` byte 31 (**Accepted, Status, Live-tested**) |
-| Touch AF and spot metering | `02/22`, `02/30`, `02/68`, `02/32` | `02/22 [02]`, `02/30 [<x:f32> <y:f32> 00×13]`, `02/68 [08]`, `02/32 [<idx:u8> 00×19]` | 10/10 captured taps match `idx = round(y * 8) * 12 + round(x * 12)` on a 12×8 AE grid; `02/68 [02]` observed on live-view init (**Captured, Accepted**) |
-| Glamour Effects | `02/8E` (`0x0025`) | 12-byte blob: `[master:00\|01] [s1..s6:u8 0..100] 00×5` | Default off blob `00 46 14 19 32 14 00 00 00 00 00 00`; master and all 6 slider bytes swept independently and replied `00 01` (differs from Pocket 3's 62-byte `0x0039`; **Captured, Accepted**) |
-| Audio channel | `02/8E` (`0x0020`) | `01 01 20 00 01 01` Mono; `… 02` Stereo | Replies `00 01`; matches Pocket 4 Pro channel encoding (**Captured, Accepted**) |
-| Audio DSP GET / SET | `02/A0`, `02/9F` | `02/A0` returns **10 bytes** (`00` + 9 bytes, last 2 live-varying); `02/9F` writes **27 bytes** (those 9 bytes + 18 zero bytes) | Wind off/on toggles byte 2 bit 0 (`14` ↔ `15`); Direction + Audio Zoom matches Pocket 3 (`c3/15` All + Audio Zoom, `83/35` Front, `83/b5` Front & Back); byte 3 stepped `01 → 05 → 09` with `02/A0` echo (**Captured, Accepted, Status**) |
+| Touch AF and spot metering | `02/22`, `02/30`, `02/68`, `02/32` | `02/22 [02]`, `02/30 [<x:f32> <y:f32> 00×13]`, `02/68 [08]`, `02/32 [<idx:u8> 00×19]` | 10/10 captured taps match `idx = round(y * 8) * 12 + round(x * 12)` on a 12×8 AE grid; `02/68 [02]` restores center metering (**Captured, Accepted, Live-tested**) |
+| Glamour Effects | `02/8E` (`0x0025`) | 12-byte blob: `[master:00\|01] [s1..s6:u8 0..100] 00×5` | Default off blob `00 46 14 19 32 14 00 00 00 00 00 00`; master toggle verified with independent GET round-trip and all 6 slider bytes swept (`00 01`; differs from Pocket 3's 62-byte `0x0039`; **Captured, Accepted, Status, Live-tested**) |
+| Audio channel | `02/8E` (`0x0020`) | `01 01 20 00 01 01` Mono; `… 02` Stereo | Replies `00 01` and verified via independent GET round-trip; matches Pocket 4 Pro channel encoding (**Captured, Accepted, Status, Live-tested**) |
+| Audio DSP GET / SET | `02/A0`, `02/9F` | `02/A0` returns **10 bytes** (`00` + 9 bytes, last 2 live-varying); `02/9F` writes **27 bytes** (those 9 bytes + 18 zero bytes) | Wind off/on toggles byte 2 bit 0 (`14` ↔ `15`, verified live via `02/A0` round-trip); Direction + Audio Zoom matches Pocket 3 (`c3/15` All + Audio Zoom, `83/35` Front, `83/b5` Front & Back); byte 3 stepped `01 → 05 → 09` with `02/A0` echo (**Captured, Accepted, Status, Live-tested**) |
 | Other `02/8E` parameters | `02/8E` | GETs succeed for `0x0002`, `0x0007`, `0x000F`, `0x0016`, `0x001D` (3 B), `0x001E`, `0x0024`; `0x0014` and `0x0038` (Selfie Flip) return **`0xE3`** | Selfie Flip is not present on Pocket 2 (**Captured, Live-tested**) |
 
 ## Live telemetry (`02/80` and `02/81`)

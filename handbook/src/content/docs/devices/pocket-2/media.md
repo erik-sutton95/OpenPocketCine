@@ -105,7 +105,7 @@ sub-command **`0x20`** payload (**Captured, Accepted, Live-tested, File**):
 | `data_type` | Resource | Notes |
 | --- | --- | --- |
 | `0x00` | Full original file (`.MP4` / `.JPG`) | Supports arbitrary byte `offset` and `length`; panorama component photos replace bytes `14..17` (`01 00 00 00`) with `00 00 00 <sub_index 1..N>` (**Captured**) |
-| `0x01` | Compact grid thumbnail JPEG | Observed ~10 KB JPEG (`10,448` B payload after 13-byte header; **Captured**) |
+| `0x01` | Compact grid thumbnail JPEG | Valid JPEG (`FF D8 FF E0`/`DB`); observed `10,448` B on a photo and `2,163` B on a video (**Captured, Live-tested, File**) |
 | `0x02` | HD thumbnail / screennail JPEG | Request `offset = 0`, `length = 0xFFFFFFFF`; observed `1280×720` (~28 KB) for videos and `960×720` (~220–254 KB) for photos |
 | `0x0C` | Internal camera log / cache entry | Observed automatically fetched and deleted by Mimo on connect (`handle = 0x00000364`; **Captured**) |
 | `0x12` | `.LRF` low-resolution video proxy MP4 | Supports arbitrary byte `offset` and `length` (enables HTTP `206` seeking to `ftyp` head and `moov` tail) |
@@ -157,23 +157,30 @@ HTTP `Range` seeking responsive (**Captured, Live-tested, File**).
   **byte 24** for a video.
 - **Delete (`00/28`):** Pocket 2 omits the trailing 4-byte `01 01 00 00` suffix
   used by Nano and Pocket 3, giving a length of **`1 + 4×count + 9` bytes**
-  (**Captured, Accepted**):
+  (**Captured, Accepted, Status, Live-tested**):
 
   ```text
   00/28 (1 + 4*N + 9 B):
     <count:u8> <handle[0..N-1]:u32-LE> <counter:u32-LE> 00 <tail_count:u32-LE>
   ```
 
-  Observed accepted payloads (both replied `00 00`):
+  Media download mode (`02/10 [07]`, `work_mode = 7`) is required: sending a
+  valid 14-byte single-file `00/28` while still in live view returns
+  **`0xE4`** (wrong state). Observed accepted payloads (all replied `00 00`):
 
-  - Two SD card photos (`0x00640012` and `0x00640013`, 18 B):
-    `02 12006400 13006400 01000000 00 02000000`
+  - Single SD photo (`0x00640017`, JPEG+RAW, 14 B):
+    `01 17006400 01000000 00 01000000` — live-tested inside `02/10 [07]` and
+    confirmed removed on post-delete manifest re-list.
+  - Single SD video (`0x00640018`, Slow Motion, 14 B):
+    `01 18006400 02000000 00 01000000` — live-tested inside `02/10 [07]` and
+    confirmed removed on post-delete manifest re-list.
+  - Two SD photos in one batch (`0x00640012` and `0x00640013`, 18 B):
+    `02 12006400 13006400 01000000 00 02000000` (Mimo capture, confirmed absent
+    in subsequent manifests).
   - Single internal entry (`0xC0000364`, 14 B):
-    `01 640300c0 00000000 00 00000000`
+    `01 640300c0 00000000 00 00000000` (Mimo auto-cleanup on connect).
 
   Sending the Nano/Pocket 3 18-byte single-file payload
   (`01 <handle> <counter> 00 01 00 00 00 01 01 00 00`) returns **`0xE1`**
   without deleting the file because the extra 4 trailing bytes exceed Pocket 2's
-  14-byte single-file layout (**Live-tested**). Standalone live verification of
-  a 14-byte single-file SD delete (`01 <handle> <counter> 00 01000000`) with
-  post-delete manifest readback remains to be run.
+  14-byte single-file layout (**Live-tested**).
