@@ -58,7 +58,10 @@ Live-tested**):
    `(x, w, y, z)` order used by Pocket 3 / 4 Pro (0.77° median tilt delta
    against `@20` across 474 handheld tilted Follow frames; **Captured, Status**).
    Pocket 2 also pushes the same 5-byte `04/27` gimbal facing message (`@2` bit
-   `0x40` = facing user; **Captured, Status, Live-tested**).
+   `0x40` = facing user, toggled only by `04/4C FE 09` and unchanged by manual
+   pan), **but `04/05` yaw is offset 180° from Pocket 3**: `0°` corresponds to
+   facing user (`04/27` bit `0x40 = 1`) and `±180°` corresponds to facing away
+   (`04/27` bit `0x40 = 0`; **Captured, Status, Live-tested**).
 2. **`04/4C` second byte is `0x00`:** Gimbal mode writes use `02 00` (Follow /
    Tilt Locked), `01 00` (FPV), and `00 00` (Direction Lock) rather than Pocket
    3's `0x08`. Recenter (`FE 08`) and 180° flip (`FE 09`) are unchanged.
@@ -66,10 +69,15 @@ Live-tested**):
    gimbal is already in Follow or Tilt Locked returns status byte **`0x06`**
    instead of `0x00`. Do **not** abort the two-command sequence on `0x06` —
    proceed with `04/50` to toggle Tilt Lock on or off (**Captured, Live-tested**).
-4. **Inverted `04/01` tilt polarity and native `04/0C` joystick:** Pocket 2
-   accepts Pocket 3's 10-byte `04/01` stick command, but its tilt axis runs
-   opposite to Pocket 3 (`< 1024` tilts up, `> 1024` tilts down) while pan
-   matches Pocket 3 (**Live-tested**). DJI Mimo on Pocket 2 instead sends
+4. **Inverted `04/01` stick axes and native `04/0C` joystick:** Pocket 2
+   accepts Pocket 3's 10-byte `04/01` stick command, but **both** axes run
+   opposite to Pocket 3: `< 1024` tilts up / `> 1024` tilts down, and when
+   facing away (`04/27` bit `0x40 = 0`), `< 1024` pans clockwise (right) while
+   `> 1024` pans counter-clockwise (left). After `04/4C FE 09` flips `04/27` to
+   facing user (`0x40 = 1`), firmware reverses `04/01` pan to `> 1024`
+   clockwise — matching Pocket 3's `04/27` latch; do not swap pan on
+   `|yaw| > 165°`, which both matches the wrong pole on Pocket 2 and locks the
+   gimbal at `±165°` (**Live-tested**). DJI Mimo on Pocket 2 instead sends
    8-byte `04/0C` velocity packets (`<yaw_vel:i16-LE> <roll_vel:i16-LE>
    <pitch_vel:i16-LE> 81 00`, clamped to `±300`), where positive `pitch_vel`
    tilts up (increasing `-@20`) and positive `yaw_vel` increases `@4` pan
@@ -84,7 +92,7 @@ Live-tested**):
 | FPV | `04/4C` | `01 00` | `04/05` `b6 >> 6` changes to `1` (**Live-tested**) |
 | Direction Lock | `04/4C` | `00 00` | Accepted `00` (**Live-tested**) |
 | Gimbal speed | `04/50` | `00 05 01 <00 Fast \| 01 Normal \| 02 Slow>` | GET `04/50 [01 04 05 06]` echoes params `04`, `05`, `06` (**Captured, Live-tested**) |
-| Stick (Pocket 3 compat) | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | 1024 ±550 encoding with **inverted tilt** vs Pocket 3 (`< 1024` tilts up, `> 1024` tilts down; pan matches Pocket 3); send one centered packet on release (**Live-tested**) |
+| Stick (Pocket 3 compat) | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | 1024 ±550 encoding with **both axes inverted** vs Pocket 3 (`< 1024` tilts up; pan `< 1024` CW when facing away, swapping to `> 1024` CW when `04/27` bit `0x40 = 1`); send one centered packet on release (**Live-tested**) |
 | Virtual joystick (Mimo native) | `04/0C` (flags `0x00`) | `<yaw_vel:i16-LE> <roll_vel:i16-LE> <pitch_vel:i16-LE> 81 00` | ~17 Hz while dragged, clamped to `±300` (`0xFED4`..`0x012C`); `+pitch_vel` tilts up (`-@20` increases), `+yaw_vel` increases `@4` pan; release sends `00 00 00 00 00 00 81 00` (**Captured, Status**) |
 
 ## ActiveTrack (`02/A6`, `02/A5`, `02/89`)
