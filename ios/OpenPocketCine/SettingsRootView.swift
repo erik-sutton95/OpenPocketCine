@@ -152,7 +152,7 @@ struct SettingsRootView: View {
             model: model.settingsSupport, actions: model.settingsSupportActions, links: [], privacy: nil,
             source: browserDestination("settings.source", "Source Code", OpenPocketCineLinks.source),
             terms: browserDestination("settings.terms", "Terms of Use", OpenPocketCineLinks.terms),
-            reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: MonitorSettingsCopy.shareDiagnostics,
+            reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: DiagnosticsSendCopy.shareHelp(),
             report: { model.isProblemReportPresented = true },
             shareReport: { AnyView(MonitorActivityShareSheet(items: [$0])) },
             deleteStoredReports: { AppDiagnostics.incidents.deleteStoredIncidents {} },

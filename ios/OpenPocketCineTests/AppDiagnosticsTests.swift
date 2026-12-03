@@ -27,6 +27,26 @@ final class AppDiagnosticsTests: XCTestCase {
         XCTAssertTrue(AppDiagnostics.reporting.origin === AppDiagnostics.origin)
         XCTAssertEqual(ReliabilityReportingConsent.defaultsKey, "opc.reliabilityReporting.optIn")
     }
+
+    /// App Store users have no TestFlight: only a TestFlight build asks for TestFlight feedback,
+    /// every other build names where diagnostics go instead.
+    func testDiagnosticsCopyNamesTestFlightOnlyInTestFlightBuilds() {
+        for environment in ReliabilityEnvironment.allCases {
+            let copy = [
+                DiagnosticsSendCopy.copiedNote(environment: environment.rawValue),
+                DiagnosticsSendCopy.shareHelp(environment: environment.rawValue),
+            ]
+            for text in copy {
+                if environment == .testflight {
+                    XCTAssertTrue(text.contains("TestFlight"), text)
+                } else {
+                    XCTAssertFalse(text.localizedCaseInsensitiveContains("TestFlight"), "\(environment): \(text)")
+                    XCTAssertTrue(text.contains("support@openpocketcine.app"), "\(environment): \(text)")
+                    XCTAssertTrue(text.contains("GitHub issue"), "\(environment): \(text)")
+                }
+            }
+        }
+    }
 }
 
 /// SIMULATED launch over the shipping app root. The clock never uses wall time; callbacks

@@ -1,18 +1,14 @@
 New and changed
 
-- Live stream to Twitch, YouTube, Facebook, Instagram or a Custom server: Settings > Sharing > Live stream, then Go live under the timecode.
-- Hold zoom for the zoom panel: a ruler for smooth zoom, three presets and a Preset ramp. Pocket 4 Pro reaches 18x on DJI's November 2026 firmware.
-- Camera presets, first on the Settings Controls tab, save and recall exposure and white balance.
+- 1.0.0 is the App Store release. Live streaming is confirmed on real hardware and part of 1.0; Pocket 4 Pro 1080p from camera is still unverified.
 
 Fixes
 
-- The monitor lock also holds the screen rotation, so a phone mounted upside down no longer flips when the rig is levelled.
-- AirPods head tracking no longer moves the gimbal in FPV or Direction Lock, and stops with a note when the gimbal is past its range.
-- With subject tracking on, a frozen picture starts its repair after about 2 s instead of about 6 s.
-- A Pocket 4 Pro that reports an unfamiliar Wi-Fi mode joins a Wi-Fi or Hotspot setup instead of being refused.
+- Long freezes while live: camera status now reaches the screen in one batch, and each frame reads the assist settings once.
+- After a Wi-Fi or Hotspot setup on newer Pocket 4 and Pocket 4 Pro firmware, the camera's Wi-Fi comes back without the extra wait of about 15 s.
 
 What to test
 
-- Save a stream key, connect over the phone's hotspot and Go live; on a Pocket 4 Pro also try 1080p from camera. Check the service, then Stop.
-- Hold zoom, drag the ruler, save three presets, set a Preset ramp of 2 s and tap between them.
-- Save a Camera preset, change ISO, shutter and white balance, then recall it.
+- Keep live view running for several minutes with a LUT, scopes and a gimbal pan while recording. The picture should not freeze.
+- Pocket 4 Pro: choose 1080p from camera and Go live over the hotspot. Tell us if the stream starts and stops cleanly.
+- On a Pocket 4 or Pocket 4 Pro with current firmware, run a Wi-Fi or Hotspot setup and check that the camera connects without a long wait.

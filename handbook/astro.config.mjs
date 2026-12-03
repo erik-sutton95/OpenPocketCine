@@ -125,6 +125,7 @@ export default defineConfig({
         {
           label: 'Release notes', translations: { 'zh-TW': '版本說明' },
           items: [
+            { label: '1.0.0', translations: { 'zh-TW': '1.0.0 版' }, slug: 'releases/1-0-0' },
             { label: '0.2.0', translations: { 'zh-TW': '0.2.0 版' }, slug: 'releases/0-2-0' },
             { label: '0.1.8', translations: { 'zh-TW': '0.1.8 版' }, slug: 'releases/0-1-8' },
             { label: '0.1.5', translations: { 'zh-TW': '0.1.5 版' }, slug: 'releases/0-1-5' },

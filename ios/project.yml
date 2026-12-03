@@ -28,7 +28,10 @@ targets:
     type: application
     platform: iOS
     sources:
-      - OpenPocketCine
+      - path: OpenPocketCine
+        # Local setup templates (copied to *.local.xcconfig by hand); never app resources.
+        excludes:
+          - "*.local.xcconfig.example"
     postBuildScripts:
       - name: Stamp source revision
         script: bash "${SRCROOT}/../../OpenCine/scripts/sentry/stamp-source-revision.sh"
@@ -162,8 +165,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "OpenPocketCine uses Bluetooth to find and pair with your DJI Osmo Pocket and hand off Wi-Fi."
-        # OpenCineApple links AVFoundation external USB capture support.
-        INFOPLIST_KEY_NSCameraUsageDescription: "If you use an external USB capture device on iPad, OpenPocketCine needs camera access to receive its video."
+        # OpenCineApple's external capture source (UVCVideoSource) is linked into the binary, so the
+        # key must exist, but OpenPocketCine never starts a capture session and never asks for it.
+        INFOPLIST_KEY_NSCameraUsageDescription: "OpenPocketCine does not use this device's cameras. Its picture comes from your DJI camera over Wi-Fi."
         INFOPLIST_KEY_NSMotionUsageDescription: "OpenPocketCine uses headphone motion so AirPods can aim the gimbal."
         # Live streaming (OpenCineStreamingApple) sends the microphone's sound with the picture.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "OpenPocketCine uses the microphone for the sound of a live stream you start."
