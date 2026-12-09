@@ -11,6 +11,10 @@ an independent client. Camera `00/01` version replies reported hardware strings 
 `ion,wms211,-0.00.29.94,202` (Do-It-All Handle `0x1B`); receiver `0x08` did
 not reply.
 
+Camera firmware and DJI Mimo versions: **not recorded yet**. Firmware updates
+can change menu and protocol behavior, so add both versions here before
+comparing these results with another Pocket 2.
+
 OpenPocketCine does **not** currently implement Osmo Pocket 2 support in either
 app shell. This survey is an implementation reference for future core and shell
 work.
@@ -43,7 +47,7 @@ implement them safely.
 | **Captured** | Observed in an iOS DJI Mimo SoftAP packet capture against the physical Pocket 2. |
 | **Accepted** | A CRC-valid DUML request received a `00` reply from the physical camera. |
 | **Status** | A separate unsolicited push (`02/80`, `02/81`, `04/05`, `05/06`) or GET reply corroborated the resulting state. |
-| **Live-tested** | Sent independently from a non-Mimo client to the physical camera and verified end to end. |
+| **Live-tested** | Sent independently from a non-Mimo client to the physical camera and verified end to end. The live tests used the contributor's own desktop client, which is not published. |
 | **File** | Reassembled media bytes were validated independently (JPEG markers/dimensions, MP4 `ftyp`/`moov` atoms, and exact byte counts against the manifest). |
 | **Unverified** | Observed only partially or not exercised on hardware; not a replay contract. |
 

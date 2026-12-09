@@ -67,14 +67,14 @@ Live-tested**):
    3's `0x08`. Recenter (`FE 08`) and 180° flip (`FE 09`) are unchanged.
 3. **`0x06` reply when already in base mode:** Sending `04/4C [02 00]` when the
    gimbal is already in Follow or Tilt Locked returns status byte **`0x06`**
-   instead of `0x00`. Do **not** abort the two-command sequence on `0x06` —
+   instead of `0x00`. Do **not** abort the two-command sequence on `0x06`:
    proceed with `04/50` to toggle Tilt Lock on or off (**Captured, Live-tested**).
 4. **Inverted `04/01` tilt polarity, unflipped pan, and native `04/0C`
    joystick:** Pocket 2 accepts Pocket 3's 10-byte `04/01` stick command, but
    its **tilt** axis runs opposite to Pocket 3 (`< 1024` tilts up, `> 1024`
    tilts down). Its **pan** axis matches Pocket 3's unflipped direction
    (`> 1024` turns clockwise / increases yaw, `< 1024` turns counter-clockwise
-   / decreases yaw) in **both** facing states — firmware does not swap `04/01`
+   / decreases yaw) in **both** facing states. Firmware does not swap `04/01`
    pan after `04/4C FE 09` (nor does Pocket 2 mirror its live H.264 stream in
    selfie mode), so clients must not invert pan on `04/27` or `|yaw| > 165°`
    (**Live-tested**). DJI Mimo on Pocket 2 instead sends 8-byte `04/0C`

@@ -169,14 +169,14 @@ HTTP `Range` seeking responsive (**Captured, Live-tested, File**).
   **`0xE4`** (wrong state). Observed accepted payloads (all replied `00 00`):
 
   - Single SD RAW photo in Mimo (`0x0064001E`, 14 B):
-    `01 1e006400 03000000 00 01000000` (Mimo capture — byte-identical to our
+    `01 1e006400 03000000 00 01000000` (Mimo capture, byte-identical to the
     live-tested single-file layout).
   - Single SD photo (`0x00640017`, JPEG+RAW, 14 B):
-    `01 17006400 01000000 00 01000000` — live-tested inside `02/10 [07]` and
-    confirmed removed on post-delete manifest re-list.
+    `01 17006400 01000000 00 01000000` (live-tested inside `02/10 [07]` and
+    confirmed removed on post-delete manifest re-list).
   - Single SD video (`0x00640018`, Slow Motion, 14 B):
-    `01 18006400 02000000 00 01000000` — live-tested inside `02/10 [07]` and
-    confirmed removed on post-delete manifest re-list.
+    `01 18006400 02000000 00 01000000` (live-tested inside `02/10 [07]` and
+    confirmed removed on post-delete manifest re-list).
   - Two SD photos in one batch (`0x00640012` and `0x00640013`, 18 B):
     `02 12006400 13006400 01000000 00 02000000` (Mimo capture, confirmed absent
     in subsequent manifests).
