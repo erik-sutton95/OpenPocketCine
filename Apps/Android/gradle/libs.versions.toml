@@ -1,5 +1,7 @@
 [versions]
 androidCompileSdk = "37"
+# Compose 1.13 (compose-bom 2026.12) needs compileSdk 37.1 or later.
+androidCompileSdkMinor = "1"
 agp = "9.5.2"
 kotlin = "2.4.21"
 coroutines = "1.11.0"
