@@ -72,6 +72,31 @@ enum AppDiagnostics {
     }
 }
 
+/// Where an operator sends copied or shared diagnostics. Only a TestFlight build has TestFlight
+/// feedback; App Store, Xcode and development builds name the support address and GitHub issues.
+enum DiagnosticsSendCopy {
+    static let supportEmail = "support@openpocketcine.app"
+
+    static func isTestFlight(_ environment: String) -> Bool {
+        environment == ReliabilityEnvironment.testflight.rawValue
+    }
+
+    /// The control note after the compact summary is copied (Share Diagnostics or a screenshot).
+    static func copiedNote(environment: String = AppDiagnostics.host.environment) -> String {
+        isTestFlight(environment)
+            ? "Diagnostics copied. Paste into TestFlight feedback"
+            : "Diagnostics copied. Send them to \(supportEmail) or a GitHub issue"
+    }
+
+    /// The Share Diagnostics help on the Settings Support card.
+    static func shareHelp(environment: String = AppDiagnostics.host.environment) -> String {
+        isTestFlight(environment)
+            ? MonitorSettingsCopy.shareDiagnostics
+            : "Saves a report with connection events, warnings, and crashes. No name, location, or "
+                + "Wi-Fi password. Email it to \(supportEmail) or attach it to a GitHub issue."
+    }
+}
+
 /// The Sentry SDK's URL protocol over this app's reporting runtime.
 final class AppReliabilityURLProtocol: ReliabilityReportingURLProtocol, @unchecked Sendable {
     override class var forwarder: ReliabilityReportingForwarder { AppDiagnostics.forwarder }

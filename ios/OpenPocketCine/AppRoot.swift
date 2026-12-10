@@ -958,8 +958,7 @@ struct AppRoot: View {
             DiagnosticCenter.shared.install()
             AppModelDiagnosticsAnchor.model = model
             DiagnosticCenter.shared.onCopiedForTestFlight = { [weak model] in
-                model?.session.controlNote =
-                    "Diagnostics copied. Paste into TestFlight feedback"
+                model?.session.controlNote = DiagnosticsSendCopy.copiedNote()
             }
             model.prepareStartup()
             model.activateWatchRelay()

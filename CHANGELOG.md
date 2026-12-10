@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-30
+
+<!-- DRAFT, owner to confirm: the release date above, and that 1.0.0 ships from this window. -->
+
+First App Store release of the iOS app, after 0.2.0. The operator-facing lists are in the
+[1.0.0 release notes](handbook/src/content/docs/releases/1-0-0.md). Builds against OpenCine
+`80247e7`.
+
+### Added
+
+- iOS: privacy manifests (`PrivacyInfo.xcprivacy`) for the app and the Watch companion. They
+  declare the required-reason APIs the code uses (UserDefaults, elapsed time since boot, file
+  timestamps inside the app's container) and the data that leaves the phone only by the
+  operator's choice: opt-in crash, hang and feed reports with a random install identifier, and
+  the Report a problem form (message, optional reply email, chosen images, optional technical
+  details).
+
+### Changed
+
+- iOS: live streaming (added in 0.2.0 as untested on hardware) is confirmed on real hardware
+  (2026-11-30) and is a 1.0 feature: Twitch, YouTube, Facebook, Instagram or a Custom server from
+  Settings, Sharing, Live stream, then Go live. Pocket 4 Pro **1080p from camera** is still
+  unverified on hardware.
+- iOS: App Store builds no longer mention TestFlight. After Share Diagnostics or a screenshot the
+  note, and the Share Diagnostics help in Settings, name <support@openpocketcine.app> or a GitHub
+  issue; TestFlight builds keep the TestFlight wording.
+- iOS: the camera permission text says the app does not use the device's cameras (the linked
+  external USB capture source is not offered on Pocket).
+- iOS: the local setup templates (`*.local.xcconfig.example`) no longer ship inside the app.
+
 ### Fixed
 
 - iOS: long freezes while live (Sentry OPENPOCKETCINE-IOS-4Z, -50). Status messages from the

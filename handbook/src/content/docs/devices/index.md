@@ -9,6 +9,7 @@ A matching opcode does not establish matching payloads, capabilities, or app sup
 
 | Device | Reference scope |
 | --- | --- |
+| [Osmo Pocket 2](./pocket-2/) | Physical Mimo capture and live-client survey (Do-It-All Handle): BLE + `0x1B` handle, UDP 9004 `00/00` live view, modes, `02/34` zoom, gimbal, and TCP 6001 media |
 | [Osmo Pocket 3](./pocket-3/) | Physical Mimo survey: modes, controls, original media, livestream, USB webcam and connection evidence |
 | [Osmo Pocket 4 Pro](./pocket-4-pro/) | Slow Motion, Photo and Live Photo commands, capture inventory and implementation limits |
 | [Osmo Action 6](./action-6/) | Loaner survey: Bluetooth, live view, formats, aperture, exposure, shooting modes, and original media |
