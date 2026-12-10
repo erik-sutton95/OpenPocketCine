@@ -1,7 +1,7 @@
 [versions]
 androidCompileSdk = "37"
-# Compose 1.13 (compose-bom 2026.12) needs compileSdk 37.1 or later.
-androidCompileSdkMinor = "1"
+# Compose 1.13 (compose-bom 2026.12) needs compileSdk 37.1 or later; io.github.kyant0:backdrop 2.0.2 needs 37.2.
+androidCompileSdkMinor = "2"
 agp = "9.5.3"
 kotlin = "2.4.21"
 coroutines = "1.11.0"
