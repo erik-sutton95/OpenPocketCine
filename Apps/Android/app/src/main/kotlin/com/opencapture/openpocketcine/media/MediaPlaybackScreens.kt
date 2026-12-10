@@ -13,10 +13,9 @@ import com.opencapture.monitorui.monitorPlaybackUnitPoint as unitPoint
 import com.opencapture.monitorui.LocalMonitorBackdrops
 import com.opencapture.monitorui.monitorBackdropSource
 import com.opencapture.opencine.appkitnative.MonitorPlaybackFeedView
-import com.opencapture.opencine.appkitnative.MonitorReferenceControls
+import com.opencapture.opencine.appkitnative.MonitorReferencePlaybackAction
 import com.opencapture.opencine.runtime.MonitorCleanPictureFrame
 import com.opencapture.opencine.runtime.MonitorReferenceCapture
-import com.opencapture.opencine.runtime.referenceFrame
 import com.opencapture.openpocketcine.feed.LiveFeed
 import com.opencapture.opencine.appkitnative.rememberMonitorBackdropFeed
 import com.opencapture.monitorui.MonitorMaterial
@@ -277,17 +276,9 @@ fun MediaPlayerScreen(files: List<MediaFile>, startingAt: MediaFile, controller:
                     val sdk = captured.native.player
                     val receipts = captured.native.observeReferenceFrames()
                     val canCapture = state.ready && !state.closed && !state.scrubbing && !state.playRequested
-                    MonitorReferenceControls(model.monitorReferenceStore, canCapture, capture = capture@{
-                        val logical = captured.playback
-                        if (!owner.isCurrent(token) || logical.state.value.scrubbing) return@capture null
-                        val parked = receipts.paused(sdk) ?: return@capture null
-                        val video = sdk.videoSize
-                        if (video.width <= 0 || video.height <= 0) return@capture null
-                        val raw = referencePicture.capture(accepts = { parked.frame(it) != null }) ?: return@capture null
-                        val aspect = video.width * video.pixelWidthHeightRatio / video.height
-                        val frame = withContext(Dispatchers.Default) { raw.referenceFrame(aspect) }
-                        frame.takeIf {
-                            owner.isCurrent(token) && !logical.state.value.scrubbing && receipts.isCurrent(sdk, parked)
+                    MonitorReferencePlaybackAction(model.monitorReferenceStore, canCapture, capture = {
+                        receipts.capturePaused(sdk, referencePicture) {
+                            owner.isCurrent(token) && !captured.playback.state.value.scrubbing
                         }
                     })
                 }

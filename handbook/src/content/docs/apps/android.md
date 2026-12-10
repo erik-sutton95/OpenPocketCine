@@ -228,14 +228,16 @@ playback uses the same axes with its own on/off choice.
 
 ## Reference frame
 
-Expand the View Assist tray in Live View and tap **REF** to save your first
-live frame. You can also pause a video in Media and choose **Use as Reference**.
-That turns on the comparison when you return to a compatible live picture.
-The app keeps one reference on this phone after a restart or camera reconnect.
-Saving again asks you to replace it.
+Expand the View Assist tray in Live View and tap **REF** to open the Reference
+options, then tap **Save live frame**. You can also pause a video in Media and
+tap the reference button (**Use as reference**) in the header. A reference saved
+from Media shows when you return to a compatible live picture. The app keeps one
+reference on this phone after a restart or camera reconnect. Saving again asks
+**Replace reference?** first.
 
-Tap **REF** to show or hide a saved reference. Touch and hold it to open the
-options. **Blend** starts at 50% opacity. In **Split**, choose **Left** or
+With a saved reference that fits the live picture, tap **REF** to show or hide
+it. Touch and hold **REF** to open the options. Choosing a **Mode** shows the
+reference. **Blend** starts at 50% opacity. In **Split**, choose **Left** or
 **Right** for the reference and drag the divider to change how much of each
 image you see. Split starts at 100% opacity. Lower it to see the live picture
 through the reference on the chosen side. Each mode keeps its own opacity.
