@@ -28,7 +28,11 @@ val resolvedVersionName: String = property("openpocketcine.versionName").toStrin
 
 android {
     namespace = "com.opencapture.openpocketcine"
-    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdk {
+        version = release(libs.versions.androidCompileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.androidCompileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = "com.opencapture.openpocketcine"
