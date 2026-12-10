@@ -167,6 +167,14 @@ unless their captured value still matches the live system volume, preventing a s
 from becoming another record toggle after debounce. The portable stale-event regression and
 Pocket iOS preference tests pass; Android instrumented and physical checks remain pending.
 
+## Reference frame
+
+Both shells use OpenCine's Reference: the REF tray button (`layers` glyph), its inspector, the
+playback "Use as reference" chip and the split divider come from shared code with one copy table.
+Saving from Media shows the reference on the next compatible live picture on both shells, and an
+unknown live aspect counts as not compatible. There is no exception. Physical checks remain
+pending.
+
 ## Apple transaction ownership (P2)
 
 The iOS control exchange now lives in OpenCineDJIApple. This Apple OS workflow keeps the

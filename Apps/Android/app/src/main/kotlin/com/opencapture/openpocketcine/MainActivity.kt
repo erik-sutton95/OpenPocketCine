@@ -91,6 +91,7 @@ open class MainActivity : ComponentActivity() {
         remoteShutter = MonitorRemoteShutter(applicationContext, "OpenPocketCineRemoteShutter")
         launch.setContent(this) {
             OpenPocketCineTheme {
+                LaunchedEffect(model) { model.monitorReferenceStore.load() }
                 val haptics = rememberOperatorHaptics { model.hapticsEnabled }
                 // One app-scoped delivery owner: a run outlives the media screen that began it.
                 val delivery = rememberMonitorDeliveryCoordinator()
