@@ -1,14 +1,19 @@
 package com.opencapture.openpocketcine
 
+import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.opencapture.opencine.appkit.ShellModel
+import com.opencapture.opencine.appkit.MonitorTeleprompterModel
 import com.opencapture.opencine.core.ConnectedCamera
 import com.opencapture.opencine.core.SavedCamera
 import com.opencapture.opencine.core.SessionCloseReason
 import com.opencapture.opencine.dji.DjiCameraSession
 import com.opencapture.opencine.dji.DjiCameraSessionAdapter
 import com.opencapture.opencine.vocabulary.ConnectionPhase
+import com.opencapture.opencine.vocabulary.CameraModel
+import com.opencapture.opencine.vocabulary.FoundCamera
+import com.opencapture.openpocketcine.multiview.MultiviewSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,6 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
+import kotlin.test.assertSame
+import java.util.UUID
 
 /** SIMULATED native sessions: no driver is opened and no approval or camera report is invented. */
 private fun simulatedNativeCamera(model: AppModel): ConnectedCamera {
@@ -30,6 +37,41 @@ internal fun presentSimulatedNativeMonitor(model: AppModel) { model.shell.presen
 
 @RunWith(AndroidJUnit4::class)
 class MonitorShellLifetimeTest {
+    @Test fun memberModelsShareTheRootScriptAndPlaybackOwner() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.runOnMainSync {
+            val context = instrumentation.targetContext
+            val key = "teleprompter-owner-${UUID.randomUUID()}"
+            val preferences = context.getSharedPreferences(key, Context.MODE_PRIVATE)
+            val file = context.cacheDir.resolve(key)
+            preferences.edit().putString("script", "Shared member script").apply()
+            val owner = MonitorTeleprompterModel(preferences, "test.", file, legacyPreferences = preferences) {
+                error("This test reads the saved script")
+            }
+            val root = AppModel(context, teleprompter = owner)
+            val stage = MultiviewSession(context)
+            stage.appModel = root
+            try {
+                val tile = stage.tiles.first()
+                tile.camera = FoundCamera("prompt-camera", "unused", "Camera", CameraModel("Osmo Pocket 4"), null)
+                tile.controlHost = "192.0.2.30"
+                stage.openLiveView(tile)
+                val member = requireNotNull(tile.liveModel)
+                assertSame(tile.decoder, member.session.decoder)
+                assertSame(root.teleprompter, member.teleprompter)
+                member.teleprompter.seek(80.0)
+                assertEquals("Shared member script", root.teleprompter.script?.text)
+                assertEquals(80.0, root.teleprompter.position)
+            } finally {
+                stage.closeLiveView()
+                stage.dispose()
+                root.close()
+                file.delete()
+                context.deleteSharedPreferences(key)
+            }
+        }
+    }
+
     @Test fun coverAndCompatibilityPanelsKeepOneNativeSessionThenOwnedCloseRetiresIt() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.runOnMainSync {

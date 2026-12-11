@@ -981,7 +981,7 @@ class MultiviewSession(
         override fun openLiveView(slot: Int): Boolean {
             val tile = tiles[slot]
             val camera = tile.camera ?: return false
-            val model = AppModel(app, borrowing = tile.decoder)
+            val model = AppModel(app, borrowing = tile.decoder, teleprompter = appModel?.teleprompter)
             model.session.updateMultiview(camera, tile.driver, tile.latestSettings)
             model.session.adoptMultiviewPose(tile.pose)
             model.setBorrowedLut(tile.lutEnabled)
