@@ -92,6 +92,7 @@ class AppModel(
     discovers: Boolean = false,
     connectPort: (DjiCameraSession) -> DjiConnectPort = { it },
     val reviewLaunch: com.opencapture.monitorui.ReviewLaunch? = null,
+    teleprompter: com.opencapture.opencine.appkit.MonitorTeleprompterModel? = null,
 ) : GamepadHost, GimbalChromeHost, CaptureSheetHost, OperatorSetupModel, AutoCloseable {
     private val appContext = context.applicationContext
     internal val monitorReferenceStore = com.opencapture.opencine.appkitnative.MonitorReferenceStore(appContext)
@@ -222,6 +223,7 @@ class AppModel(
         private set
     /** The Multiview stage covers the camera home until it closes. */
     val showsMultiview: Boolean get() = multiview != null
+    internal val teleprompter = teleprompter ?: OperatorPrefs.teleprompter(appContext)
     internal val operatorSession = MonitorOperatorSessionModel(shell, assist, OperatorPrefs.displayPreferences(appContext), scope)
     override var operatorSettingsTab: MonitorSettingsTab
         get() = operatorSession.settingsTab

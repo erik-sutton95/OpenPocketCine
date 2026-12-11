@@ -1,5 +1,8 @@
 package com.opencapture.openpocketcine
 
+import com.opencapture.opencine.appkit.MonitorTeleprompterModel
+import com.opencapture.opencine.cameracontrols.MonitorTeleprompterImport
+
 import com.opencapture.openpocketcine.diagnostics.AppDiagnostics
 import android.content.Context
 import androidx.core.content.edit
@@ -26,6 +29,12 @@ object OperatorPrefs : OperatorPreferenceStore(
         prefs(context).edit { putString(FEED_UPSCALER, value.label) }
         AppDiagnostics.reporting.noteFeedUpscaler(value.label)
     }
+
+    internal fun teleprompter(context: Context) =
+        MonitorTeleprompterModel(prefs(context), "OpenPocketCine.teleprompter.", context.filesDir.resolve("teleprompter/script.properties"),
+            legacyPreferences = context.getSharedPreferences("teleprompter", Context.MODE_PRIVATE)) { link ->
+            MonitorTeleprompterImport.remoteOnInternet(context, link)
+        }
 
     /** Saved exposure and white balance presets, in this preferences file. */
     fun cameraPresets(context: Context) = CameraSettingsPresetStore(prefs(context))

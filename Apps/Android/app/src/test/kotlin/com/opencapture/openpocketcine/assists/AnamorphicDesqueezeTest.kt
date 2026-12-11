@@ -20,7 +20,7 @@ import com.opencapture.monitorui.MonitorScopeRect
 class AnamorphicDesqueezeTest {
     @Test
     fun requestedPresetsAndDefaultKeepExistingMonitorsUnchanged() {
-        assertEquals(listOf(1.1, 1.2, 1.33, 1.5, 1.6, 1.8, 2.0), MonitorDesqueezePreset.entries.map { it.factor })
+        assertEquals(listOf(1.1, 1.2, 1.25, 1.33, 1.5, 1.6, 1.8, 2.0), MonitorDesqueezePreset.entries.map { it.factor })
         val state = MonitorAssistState()
         assertFalse(state.desqueeze)
         assertFalse(state.desqueezeCustom)

@@ -31,7 +31,7 @@ extension MonitorAssistState where Looks == MonitorLUTLooks {
             keys: .init(
                 assist: "OpenPocketCine.Assist.v1", cleanPins: "OpenPocketCine.CleanViewPins.v1",
                 playback: "OpenPocketCine.PlaybackAssists.v1"),
-            cleanPinCases: MonitorAssistSelection.cleanPinCases,
+            cleanPinCases: OperatorPrefs.cleanPinCases,
             onToggle: { tool, enabled in
                 guard tool == .falseColor, enabled, let state else { return }
                 PocketFalseColorMap.warm(
@@ -48,6 +48,7 @@ extension MonitorAssistState where Looks == MonitorLUTLooks {
 }
 
 enum OperatorPrefs {
+    static let cleanPinCases = MonitorAssistSelection.offeringTeleprompter(MonitorAssistSelection.cleanPinCases, available: true)
     static let common = MonitorOperatorPreferences(storage: .standard,
         keys: .init(keepScreenAwake: "OpenPocketCine.KeepScreenAwake", hdrDisplay: "OpenPocketCine.HDRDisplay",
             recordConfirmation: "OpenPocketCine.RecordConfirmation", haptics: "OpenPocketCine.HapticsEnabled",
@@ -209,11 +210,11 @@ enum OperatorPrefs {
             guard let raw = UserDefaults.standard.array(forKey: cleanPinsKey) as? [String] else {
                 return LiveAssistState.cleanViewDefaultPinnedTools
             }
-            let allowed = Set(MonitorAssistSelection.cleanPinCases)
+            let allowed = Set(OperatorPrefs.cleanPinCases)
             return Set(raw.compactMap(MonitorAssistSelection.init(rawValue:))).intersection(allowed)
         }
         set {
-            let ordered = MonitorAssistSelection.cleanPinCases.filter { newValue.contains($0) }.map(
+            let ordered = OperatorPrefs.cleanPinCases.filter { newValue.contains($0) }.map(
                 \.rawValue)
             UserDefaults.standard.set(ordered, forKey: cleanPinsKey)
         }
