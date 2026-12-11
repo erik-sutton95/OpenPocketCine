@@ -31,15 +31,20 @@ struct SettingsRootView: View {
             library: model.session.mediaLibrary, operatorSession: model.operatorSession,
             configuration: configuration.withCameraPresets(model.cameraPresets)
                 .withLiveStream(model.liveStream))
-        .fullScreenCover(isPresented: $teleprompterPresented, onDismiss: model.teleprompter.cancelImport) {
-            MonitorTeleprompterScreen(model: model.teleprompter,
-                onClose: { teleprompterPresented = false },
-                onUseScript: model.isLive ? {
-                    model.assist.teleprompterEnabled = true
-                    model.assist.persist()
-                    teleprompterPresented = false
-                    closeSettings()
-                } : nil)
+        .allowsHitTesting(!teleprompterPresented)
+        .accessibilityHidden(teleprompterPresented)
+        .overlay {
+            // Keep the live picture's UIKit host in the window while the operator imports a script.
+            if teleprompterPresented {
+                MonitorTeleprompterScreen(model: model.teleprompter,
+                    onClose: { teleprompterPresented = false },
+                    onUseScript: model.isLive ? {
+                        model.assist.teleprompterEnabled = true
+                        model.assist.persist()
+                        teleprompterPresented = false
+                        closeSettings()
+                    } : nil)
+            }
         }
     }
 

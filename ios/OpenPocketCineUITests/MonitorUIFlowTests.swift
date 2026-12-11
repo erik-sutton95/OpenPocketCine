@@ -1417,6 +1417,8 @@ final class MonitorUIFlowTests: SharedAppUITestCase {
         revealPromptInLandscape(prompt)
         prompt.tap()
         XCTAssertTrue(overlay.waitForExistence(timeout: 5))
+        let collapse = app.buttons["monitor.assists.collapse"]
+        if collapse.isHittable { collapse.tap() }
         let scriptText = app.descendants(matching: .any)["teleprompter.script"].firstMatch
         XCTAssertTrue(scriptText.waitForExistence(timeout: 5))
         XCTAssertTrue(scriptText.isHittable)
@@ -1453,9 +1455,11 @@ final class MonitorUIFlowTests: SharedAppUITestCase {
         rotate(.landscapeLeft)
         revealManagerControl(app.sliders["teleprompter.fontSize"])
         app.sliders["teleprompter.fontSize"].adjust(toNormalizedSliderPosition: 1)
-        revealManagerControl(app.sliders["teleprompter.speed"])
-        app.sliders["teleprompter.speed"].adjust(toNormalizedSliderPosition: 1)
-        XCTAssertEqual(app.sliders["teleprompter.speed"].value as? String, "300")
+        let speed = app.sliders["teleprompter.speed"]
+        revealManagerControl(speed)
+        let thumb = speed.coordinate(withNormalizedOffset: .init(dx: speed.normalizedSliderPosition, dy: 0.5))
+        thumb.press(forDuration: 0.1, thenDragTo: speed.coordinate(withNormalizedOffset: .init(dx: 1.05, dy: 0.5)))
+        XCTAssertEqual(speed.value as? String, "300")
         capture("teleprompter-settings-landscape")
         app.buttons["teleprompter.read"].tap()
         let reader = app.descendants(matching: .any)["teleprompter.reader"].firstMatch
@@ -1472,11 +1476,12 @@ final class MonitorUIFlowTests: SharedAppUITestCase {
         let editor = app.textViews["teleprompter.script.editor"]
         editor.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["Done"].isHittable && editor.isHittable)
+        let done = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Done")).firstMatch
+        XCTAssertTrue(done.isHittable && editor.isHittable)
         XCTAssertGreaterThanOrEqual(editor.frame.height, 44)
         XCTAssertLessThanOrEqual(editor.frame.maxY, app.keyboards.firstMatch.frame.minY + 1)
         capture("teleprompter-editor-keyboard-landscape")
-        app.buttons["Done"].tap()
+        done.tap()
         app.buttons["teleprompter.close"].tap()
         if let restoredFrames = try clip.map({ _ in try frames() }) { try expectNewFrames(after: restoredFrames) }
     }
