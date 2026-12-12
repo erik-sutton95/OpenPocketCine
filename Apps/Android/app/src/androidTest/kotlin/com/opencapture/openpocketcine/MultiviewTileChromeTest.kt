@@ -184,11 +184,12 @@ class MultiviewTileChromeTest {
                         }
                     }
                 }
-                val layoutTitle = if (arrangement == MultiviewArrangement.GRID) "Show Focused stage" else "Show Grid"
+                // LAYOUT opens the layout picker in both arrangements.
+                val layoutTitle = "Layout"
                 awaitNode(layoutTitle)
                 click(awaitNode("Show Multiview tools"))
                 awaitNode("Collapse Multiview tools")
-                // Expanded, the four tools fill two columns of two, ranked FOCUS/GRID, LUT, FIT, CAM.
+                // Expanded, the four tools fill two columns of two, ranked LAYOUT, LUT, FIT, CAM.
                 val titles = listOf(layoutTitle, "Toggle Auto LUT for all cameras", "Fill frame with feed", "Camera settings")
                 var hits = titles.map { title -> android.graphics.Rect().also { awaitNode(title).getBoundsInScreen(it) } }
                 val lane = android.graphics.Rect().also { awaitNode("Collapse Multiview tools").getBoundsInScreen(it) }

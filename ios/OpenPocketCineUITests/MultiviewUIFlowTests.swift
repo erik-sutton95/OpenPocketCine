@@ -29,9 +29,14 @@ final class MultiviewUIFlowTests: SharedAppUITestCase {
             XCTAssertTrue(display.waitForExistence(timeout: 10))
             let recordFrame = record.frame
             let displayFrame = display.frame
-            for expected in ["Grid", "Center stage"] {
+            // LAYOUT opens the picker; its value is the layout shown.
+            for (key, expected) in [("grid", "2 × 2"), ("centerStage", "Center stage")] {
                 let layout = revealToolbarButton("multiview.layout")
                 layout.tap()
+                let choice = app.buttons["multiview.layout.\(key)"]
+                XCTAssertTrue(choice.waitForExistence(timeout: 5))
+                choice.tap()
+                XCTAssertFalse(choice.exists, "the picker closes on a choice")
                 XCTAssertEqual(layout.value as? String, expected)
                 XCTAssertEqual(record.frame, recordFrame)
                 // Landscape Center stage keeps the far right for the strip: DISP leaves Live
@@ -58,7 +63,7 @@ final class MultiviewUIFlowTests: SharedAppUITestCase {
                         XCTAssertGreaterThanOrEqual(layout.frame.minY, tile.frame.maxY)
                     }
                 } else {
-                    if expected == "Grid" {
+                    if key == "grid" {
                         XCTAssertEqual(display.frame.midX, record.frame.midX, accuracy: 1)
                         XCTAssertLessThan(display.frame.maxY, record.frame.minY)
                     } else {
@@ -82,7 +87,7 @@ final class MultiviewUIFlowTests: SharedAppUITestCase {
                         landscapeMain = tile.frame
                     }
                 }
-                capture("multiview-\(expected)-\(orientation.rawValue)")
+                capture("multiview-\(key == "grid" ? "Grid" : expected)-\(orientation.rawValue)")
             }
             display.tap()
             XCTAssertEqual(display.value as? String, "Clean")

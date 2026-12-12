@@ -36,6 +36,14 @@ All notable changes to this project are documented here. The format is based on
   (OpenCine #403). The network page names the Mac's current Wi-Fi and the networks it sees
   nearby (Location allowed); with nothing to list, Other network is its first row and a line
   says why.
+- iOS and Android: Multiview's LAYOUT button opens a layout picker with Center stage, Side by
+  side (two cameras, each 16:9) and 2 × 2, in place of the Grid and Center stage toggle. Press,
+  hold and drag a tile onto another to trade places; the letters follow the tiles, and the order
+  is kept for the next Multiview (OpenCine #482). Untested on hardware.
+- iOS and Android: when the cameras of the last Multiview are found again, the Add camera tile
+  offers Reconnect last cameras. It opens each into its old tile through the normal add, with the
+  same serial number check, and never takes a camera another device holds. Multiview still opens
+  empty (OpenCine #447). Untested on hardware.
 
 ## [1.0.0] - 2026-11-30
 

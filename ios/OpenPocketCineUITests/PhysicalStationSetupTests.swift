@@ -176,7 +176,12 @@ final class PhysicalStationSetupTests: SharedAppUITestCase {
                 })
             Thread.sleep(forTimeInterval: 1)
             let layout = revealMultiviewTool(app, "multiview.layout")
-            if layout.value as? String == "Grid" { layout.tap() }
+            if layout.value as? String != "Center stage" {
+                layout.tap()
+                let centerStage = app.buttons["multiview.layout.centerStage"]
+                XCTAssertTrue(centerStage.waitForExistence(timeout: 5))
+                centerStage.tap()
+            }
             let wifiFrame = app.buttons["multiview.network"].frame
             let closeFrame = app.buttons["multiview.close"].frame
             // ScrollView accessibility bounds can extend to the screen edge.
