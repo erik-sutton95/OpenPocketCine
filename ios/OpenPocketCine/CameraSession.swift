@@ -182,7 +182,21 @@ final class CameraSession {
     @ObservationIgnored private var foregroundCheckTask: Task<Void, Never>?
     @ObservationIgnored private var foregroundGeneration = 0
     @ObservationIgnored private var statusStorage = CameraStatus()
-    @ObservationIgnored private(set) var cameraReportedCapture = CameraStatus()
+    @ObservationIgnored private(set) var cameraReportedCapture = CameraStatus() {
+        didSet {
+            let lens = Self.voiceLens(in: cameraReportedCapture, dualLens: hasDualOpticalLenses)
+            if voiceOpticalLens != lens { voiceOpticalLens = lens }
+        }
+    }
+    /// A reported optical switch invalidates any queued voice preset recall.
+    enum OpticalLens { case wide, tele }
+    private(set) var voiceOpticalLens: OpticalLens?
+    var hasDualOpticalLenses: Bool { cameraModel?.isPocket4Pro == true }
+
+    nonisolated static func voiceLens(in reported: CameraStatus, dualLens: Bool) -> OpticalLens? {
+        guard dualLens, let raw = reported.zoomLens, raw > 0 else { return nil }
+        return raw >= CamFov.lens3x ? .tele : .wide
+    }
     @ObservationIgnored private var lastStatusMutation: CFAbsoluteTime = 0
     @ObservationIgnored private var statusFlushTask: Task<Void, Never>?
 

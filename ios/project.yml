@@ -170,7 +170,7 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "OpenPocketCine does not use this device's cameras. Its picture comes from your DJI camera over Wi-Fi."
         INFOPLIST_KEY_NSMotionUsageDescription: "OpenPocketCine uses headphone motion so AirPods can aim the gimbal."
         # Live streaming (OpenCineStreamingApple) sends the microphone's sound with the picture.
-        INFOPLIST_KEY_NSMicrophoneUsageDescription: "OpenPocketCine uses the microphone for the sound of a live stream you start."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "OpenPocketCine uses the microphone for voice commands you arm and live streams you start."
         # iOS names the current Wi-Fi only to apps with precise location (Add setup › Wi-Fi).
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "OpenPocketCine uses your location only so iOS can tell it which Wi-Fi this iPhone is on, to offer that network when you add a camera's Wi-Fi setup. Your location is not stored or shared."
         # The Mac module offers the Mac's Wi-Fi as the network new cameras join.

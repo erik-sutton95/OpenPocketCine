@@ -603,6 +603,30 @@ Camera Wi-Fi connect. If live view never starts after Wi-Fi joins, pause local
 VPNs and ad blockers or exclude this app
 ([Troubleshooting](../../guides/troubleshooting/)).
 
+## Voice control
+
+On supported iPhones running iOS 26 or later, expand View Assist in the Field Monitor. Tap
+**Voice**, the last tool, to start listening. Allow microphone access when asked.
+Recognition runs on the iPhone after the English speech model downloads.
+
+Long-press **Voice** to open **Settings → Controls** at the **Voice control** card, even
+when all three commands are off. Turn on at least one of Start recording, Stop recording or
+Recall preset before tapping **Voice** to listen.
+
+Opening Settings pauses listening. Voice resumes only if it was already on, at least one
+command is enabled and you return to the same camera and mode without reconnecting. Locking
+the monitor, leaving the app or starting a live stream turns listening off.
+
+- “Camera, start” or “Camera, record” starts a clip.
+- “Camera, stop” ends the current clip.
+- With the camera idle, say “Camera, load three” for **Preset 3**. “Camera, preset three” also works.
+- “Camera, load next” and “Camera, load previous” follow the order shown in Settings from the
+  last successful recall. In a fresh session, next starts at the first preset and previous at
+  the last. The list does not wrap.
+
+While Voice is armed, the mic stays visible when you collapse View Assist.
+Tap **Voice** again to stop listening.
+
 ## Device requirements
 
 BLE, Local Network, and Hotspot Configuration do not work in the Simulator.

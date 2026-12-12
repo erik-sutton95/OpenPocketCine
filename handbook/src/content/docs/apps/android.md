@@ -335,6 +335,30 @@ feed. If live view cannot return, bounded connection recovery takes over. Please
 test repeated browsing, playback and return with a connected camera; physical
 qualification of this follow-up is still pending.
 
+## Voice control
+
+On Android 12 or later with an on-device English recognizer, expand View Assist in the
+Field Monitor. Tap **Voice**, the last tool, to start listening. Allow microphone access
+when asked. If the speech service ends listening, tap **Voice** to resume.
+
+Long-press **Voice** to open **Operator Setup → Controls** at the **Voice control** card,
+even when all three commands are off. Turn on at least one of Start recording, Stop
+recording or Recall preset before tapping **Voice** to listen.
+
+- “Camera, start” or “Camera, record” starts a clip.
+- “Camera, stop” ends the current clip.
+- With the camera idle, say “Camera, load three” for **Preset 3**, or “Camera, load next” and
+  “Camera, load previous” to step through presets in the order shown in Settings. In a fresh
+  session, next starts at the first preset and previous at the last. The list does not wrap.
+
+Opening Operator Setup pauses listening. Voice resumes only if it was already on, at least
+one command is enabled and you return to the same camera and mode without reconnecting.
+Locking the monitor, leaving the app or starting a live stream turns listening off. Use the
+monitor's zoom control to change optical lenses on Pocket 4 Pro.
+
+While Voice is armed, the mic stays visible when you collapse View Assist.
+Tap **Voice** again to stop listening.
+
 ## How Swift reaches Android
 
 Business logic stays in `OpenPocketViewCore`. Android follows the OpenZCine
