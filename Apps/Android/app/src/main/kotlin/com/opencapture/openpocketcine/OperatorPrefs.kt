@@ -31,8 +31,7 @@ object OperatorPrefs : OperatorPreferenceStore(
     }
 
     internal fun teleprompter(context: Context) =
-        MonitorTeleprompterModel(prefs(context), "OpenPocketCine.teleprompter.", context.filesDir.resolve("teleprompter/script.properties"),
-            legacyPreferences = context.getSharedPreferences("teleprompter", Context.MODE_PRIVATE)) { link ->
+        MonitorTeleprompterModel(prefs(context), "OpenPocketCine.teleprompter.", context.filesDir.resolve("teleprompter/script.properties")) { link ->
             MonitorTeleprompterImport.remoteOnInternet(context, link)
         }
 

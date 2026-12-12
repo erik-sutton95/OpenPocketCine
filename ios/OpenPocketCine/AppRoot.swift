@@ -217,7 +217,7 @@ final class AppModel {
     var showsLaunchSplash = true
     /// Long-press on the tap-focus box locks it: feed taps no longer move focus.
     var focusBoxLocked = false
-    var assist = LiveAssistState()
+    @ObservationIgnored private(set) lazy var assist = LiveAssistState(teleprompter: teleprompter)
     /// Decoded-frame scopes. Filled by `HevcDecoder.handleDecodedFrame` — not camera DUML.
     var frameSamples = LiveFrameSampleBus()
     @ObservationIgnored var inspectorPreview = MonitorInspectorImageRenderer()
@@ -370,7 +370,7 @@ final class AppModel {
     /// Shared script and reader state retained across Settings and the live monitor.
     private let teleprompterDefaults: UserDefaults
     @ObservationIgnored private(set) lazy var teleprompter = MonitorTeleprompterModel(
-        defaults: teleprompterDefaults, keyPrefix: "teleprompter.",
+        defaults: teleprompterDefaults, keyPrefix: "OpenPocketCine.teleprompter.",
         scriptFile: (teleprompterDefaults === UserDefaults.standard ? URL.applicationSupportDirectory : .temporaryDirectory)
             .appendingPathComponent("Teleprompter/script.json"),
         requiresInternetConsent: { [weak self] in self?.isOnCameraAccessPoint == true },

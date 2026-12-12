@@ -44,9 +44,13 @@ keep-screen-awake preference applies to both presentations.
 ## Import and connection behavior
 
 Import from inside the script manager. File and clipboard imports work without
-internet. A direct link needs a working internet route; an unavailable route or
-rejected response leaves the saved script intact. On iOS, confirm the network switch to download over the internet and rejoin the camera afterward.
-On Android, the download uses an available internet connection while the camera keeps its network binding.
+internet. If a link fails, the saved script stays intact.
+
+- On iOS, confirm the switch to an internet connection. The app rejoins the
+  camera after the download.
+- On Android, the app stays on camera Wi-Fi. If that network has no internet,
+  importing or refreshing a link requires another connection, such as mobile
+  data. Without one, use **Paste** or **Import file**.
 
 OpenCine owns import validation, persistence, playback and the native reader,
 manager and palette controls. Each app retains one shared script owner and
@@ -63,6 +67,11 @@ Use the same checks on iOS and Android, landscape first:
   the previous script and its source remain intact.
 - From a live monitor, use a script and confirm the reader appears over the
   same picture, with recording controls still reachable.
+- While the script scrolls, tap to focus and check that temporary controls and
+  stream notices leave the text in place. Opening the zoom ruler should pause
+  scrolling. Close it and press **Play** to resume from the same position.
+- On Android, try a link on camera Wi-Fi with mobile data off and no other
+  internet connection. Check the offline guidance and reopen the saved script.
 - Tap PROMPT to hide/show, then hold it to adjust opacity and preview. Confirm
   the existing stream and camera connection remain active throughout.
 - Change text size and speed; play, pause, resume, reset, scroll manually and

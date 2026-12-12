@@ -83,6 +83,7 @@ final class LiveScreenParityTests: XCTestCase {
         let member = try #require(tile.liveModel)
         #expect(member.session.decoder === tile.decoder)
         #expect(member.teleprompter === root.teleprompter)
+        #expect(member.assist.teleprompter === owner)
         member.teleprompter.previewPaste("Shared member script")
         member.teleprompter.useCandidate()
         member.teleprompter.position = 80
@@ -92,7 +93,7 @@ final class LiveScreenParityTests: XCTestCase {
 
     @Test func readerPresentationRetainsTheCameraSessionAndDecoder() {
         let storage = UserDefaults.standard
-        let keys = ["teleprompter.backgroundOpacity", "teleprompter.showsPreview"]
+        let keys = ["OpenPocketCine.teleprompter.backgroundOpacity", "OpenPocketCine.teleprompter.showsPreview"]
         let saved = keys.map { storage.object(forKey: $0) }
         defer {
             for (key, value) in zip(keys, saved) {
@@ -106,7 +107,7 @@ final class LiveScreenParityTests: XCTestCase {
         model.assist.teleprompterEnabled = true
         model.teleprompter.backgroundOpacity = 0.6
         model.teleprompter.showsPreview = false
-        #expect(model.liveTeleprompter === model.teleprompter)
+        #expect(model.assist.teleprompter === model.teleprompter)
         #expect(model.session === session && model.session.decoder === decoder)
         #expect(model.shell.cover == nil)
         model.assist.teleprompterEnabled = false

@@ -199,7 +199,8 @@ class AppModel(
     val scopeBus = com.opencapture.opencine.runtime.ScopeSampleBus()
     val inspectorPreview = com.opencapture.opencine.runtime.InspectorPreviewPipeline(
         scopeBus, { com.opencapture.opencine.runtime.NativeGlBackend.create(it) }, "OpcInspector")
-    override val assist = createLiveAssistState(appContext)
+    internal val teleprompter = teleprompter ?: OperatorPrefs.teleprompter(appContext)
+    override val assist = createLiveAssistState(appContext, this.teleprompter)
 
     /** The operator opened the pair page from the cameras page. */
     var pairing: Boolean
@@ -223,7 +224,6 @@ class AppModel(
         private set
     /** The Multiview stage covers the camera home until it closes. */
     val showsMultiview: Boolean get() = multiview != null
-    internal val teleprompter = teleprompter ?: OperatorPrefs.teleprompter(appContext)
     internal val operatorSession = MonitorOperatorSessionModel(shell, assist, OperatorPrefs.displayPreferences(appContext), scope)
     override var operatorSettingsTab: MonitorSettingsTab
         get() = operatorSession.settingsTab

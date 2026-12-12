@@ -23,7 +23,6 @@ struct SettingsRootView: View {
     var safeArea: EdgeInsets = EdgeInsets()
     var onClose: (() -> Void)? = nil
     @Environment(AppModel.self) private var model
-    @State private var teleprompterPresented = false
 
     var body: some View {
         MonitorOperatorSettingsScreen(shell: model.shell, brand: "OpenPocketCine",
@@ -31,17 +30,17 @@ struct SettingsRootView: View {
             library: model.session.mediaLibrary, operatorSession: model.operatorSession,
             configuration: configuration.withCameraPresets(model.cameraPresets)
                 .withLiveStream(model.liveStream))
-        .allowsHitTesting(!teleprompterPresented)
-        .accessibilityHidden(teleprompterPresented)
+        .allowsHitTesting(!model.assist.teleprompterSettingsPresented)
+        .accessibilityHidden(model.assist.teleprompterSettingsPresented)
         .overlay {
             // Keep the live picture's UIKit host in the window while the operator imports a script.
-            if teleprompterPresented {
-                MonitorTeleprompterScreen(model: model.teleprompter,
-                    onClose: { teleprompterPresented = false },
+            if model.assist.teleprompterSettingsPresented, let reader = model.assist.teleprompter {
+                MonitorTeleprompterScreen(model: reader,
+                    onClose: { model.assist.teleprompterSettingsPresented = false },
                     onUseScript: model.isLive ? {
                         model.assist.teleprompterEnabled = true
                         model.assist.persist()
-                        teleprompterPresented = false
+                        model.assist.teleprompterSettingsPresented = false
                         closeSettings()
                     } : nil)
             }
@@ -72,7 +71,7 @@ struct SettingsRootView: View {
                 haptics: .init(value: Bindable(model).hapticsEnabled, help: MonitorSettingsCopy.gimbalHaptics),
                 keepAwake: .init(value: Bindable(model).keepScreenAwake, help: MonitorSettingsCopy.keepScreenAwake),
                 input: .init(remoteShutter: .volumeButtons(enabled: Bindable(model).remoteShutterEnabled)),
-                motion: motion, teleprompter: { teleprompterPresented = true }),
+                motion: motion),
             display: .init(hdr: .init(value: Bindable(model).hdrDisplay, help: MonitorSettingsCopy.hdrPanel(cameraMode: "HDR/HLG color mode")),
                 sections: availableDisplay),
             cache: .init(source: cache,

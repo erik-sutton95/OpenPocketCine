@@ -159,6 +159,7 @@ final class ChromeEditorReturnTests: XCTestCase {
         XCTAssertFalse(assist.effects.waveform)
     }
 
+    @MainActor
     func testAbsentCleanPinPrefsLoadStockSet() {
         let key = "OpenPocketCine.CleanViewPins.v1"
         let saved = UserDefaults.standard.object(forKey: key)
@@ -171,7 +172,7 @@ final class ChromeEditorReturnTests: XCTestCase {
             }
         }
         XCTAssertEqual(
-            OperatorPrefs.cleanViewPinnedTools,
+            LiveAssistState().cleanViewPinnedTools,
             LiveAssistState.cleanViewDefaultPinnedTools
         )
     }

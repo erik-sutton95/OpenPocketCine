@@ -15,6 +15,7 @@ import com.opencapture.opencine.vocabulary.CameraModel
 import com.opencapture.opencine.vocabulary.FoundCamera
 import com.opencapture.openpocketcine.multiview.MultiviewSession
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.test.assertEquals
@@ -44,10 +45,11 @@ class MonitorShellLifetimeTest {
             val key = "teleprompter-owner-${UUID.randomUUID()}"
             val preferences = context.getSharedPreferences(key, Context.MODE_PRIVATE)
             val file = context.cacheDir.resolve(key)
-            preferences.edit().putString("script", "Shared member script").apply()
-            val owner = MonitorTeleprompterModel(preferences, "test.", file, legacyPreferences = preferences) {
+            val owner = MonitorTeleprompterModel(preferences, "test.", file) {
                 error("This test reads the saved script")
             }
+            runBlocking { owner.previewText("Shared member script") }
+            check(owner.useCandidate())
             val root = AppModel(context, teleprompter = owner)
             val stage = MultiviewSession(context)
             stage.appModel = root
@@ -58,6 +60,8 @@ class MonitorShellLifetimeTest {
                 stage.openLiveView(tile)
                 val member = requireNotNull(tile.liveModel)
                 assertSame(tile.decoder, member.session.decoder)
+                assertSame(owner, root.assist.teleprompter)
+                assertSame(owner, member.assist.teleprompter)
                 assertSame(root.teleprompter, member.teleprompter)
                 member.teleprompter.seek(80.0)
                 assertEquals("Shared member script", root.teleprompter.script?.text)
