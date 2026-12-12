@@ -20,8 +20,7 @@ import com.opencapture.opencine.dji.GimbalMoveEngine
 import com.opencapture.opencine.motion.GimbalWaypointSlot
 import com.opencapture.opencine.runtime.MonitorHDRDisplay
 import android.content.Context
-import android.os.Build
-import android.speech.SpeechRecognizer
+import com.opencapture.opencine.appkitnative.monitorVoiceSupported
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -97,6 +96,7 @@ class AppModel(
     val reviewLaunch: com.opencapture.monitorui.ReviewLaunch? = null,
 ) : GamepadHost, GimbalChromeHost, CaptureSheetHost, OperatorSetupModel, AutoCloseable {
     private val appContext = context.applicationContext
+    internal val monitorReferenceStore = com.opencapture.opencine.appkitnative.MonitorReferenceStore(appContext)
     /** One actual cache root/lifetime shared by gallery IO and operator settings. */
     val mediaCacheRoot = com.opencapture.opencine.appkit.MonitorMediaCacheRoot(
         java.io.File(appContext.noBackupFilesDir, "OpenPocketCine/media"))
@@ -189,9 +189,9 @@ class AppModel(
     }
     /** The connected camera's exposure and white balance presets (Settings, Controls tab). */
     val cameraPresets = com.opencapture.opencine.appkit.CameraSettingsPresetsModel(OperatorPrefs.cameraPresets(appContext), shell)
-    val voicePreferences = if (liveStream != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-        SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
-    ) MonitorVoicePreferences(appContext) else null
+    val voicePreferences = if (liveStream != null && monitorVoiceSupported(appContext)) {
+        MonitorVoicePreferences(appContext)
+    } else null
     var shellState by mutableStateOf(shell.state.value)
         private set
     init { scope.launch { shell.state.collect { shellState = it } } }

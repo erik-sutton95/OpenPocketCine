@@ -226,6 +226,24 @@ picture. Mirror changes only the display: recordings and scopes stay
 unflipped, and Vertical leaves the joystick directions unchanged. Video
 playback uses the same axes with its own on/off choice.
 
+## Reference frame
+
+Expand the View Assist tray in Live View and tap **REF** to open the Reference
+options, then tap **Save live frame**. You can also pause a video in Media and
+tap the reference button (**Use as reference**) in the header. A reference saved
+from Media shows when you return to a compatible live picture. The app keeps one
+reference on this phone after a restart or camera reconnect. Saving again asks
+**Replace reference?** first.
+
+With a saved reference that fits the live picture, tap **REF** to show or hide
+it. Touch and hold **REF** to open the options. Choosing a **Mode** shows the
+reference. **Blend** starts at 50% opacity. In **Split**, choose **Left** or
+**Right** for the reference and drag the divider to change how much of each
+image you see. Split starts at 100% opacity. Lower it to see the live picture
+through the reference on the chosen side. Each mode keeps its own opacity.
+If the framing differs, match the aspect and desqueeze or replace the
+reference. The comparison appears in Live View only.
+
 ## Level
 
 Enable **LEVEL** in View Assist to see how level the picture is against
@@ -317,12 +335,15 @@ feed. If live view cannot return, bounded connection recovery takes over. Please
 test repeated browsing, playback and return with a connected camera; physical
 qualification of this follow-up is still pending.
 
-## Voice Control
+## Voice control
 
-On Android 12 or later with an on-device speech service, open **Operator Setup → Controls →
-Voice Control** to choose which commands are allowed. In the Field Monitor, expand View Assist
-and tap **Voice**, the last tool. Allow microphone access when asked. Commands use on-device
-English recognition. If the speech service ends listening, tap **Voice** to resume.
+On Android 12 or later with an on-device English recognizer, expand View Assist in the
+Field Monitor. Tap **Voice**, the last tool, to start listening. Allow microphone access
+when asked. If the speech service ends listening, tap **Voice** to resume.
+
+Long-press **Voice** to open **Operator Setup → Controls** at the **Voice control** card,
+even when all three commands are off. Turn on at least one of Start recording, Stop
+recording or Recall preset before tapping **Voice** to listen.
 
 - “Camera, start” or “Camera, record” starts a clip.
 - “Camera, stop” ends the current clip.
@@ -330,9 +351,13 @@ English recognition. If the speech service ends listening, tap **Voice** to resu
   “Camera, load previous” to step through presets in the order shown in Settings. In a fresh
   session, next starts at the first preset and previous at the last. The list does not wrap.
 
-Listening pauses in Operator Setup and resumes on return to the same live camera. Locking the
-monitor, backgrounding the app or starting a live stream turns off listening. Use the monitor's
-zoom control to change optical lenses on Pocket 4 Pro.
+Opening Operator Setup pauses listening. Voice resumes only if it was already on, at least
+one command is enabled and you return to the same camera and mode without reconnecting.
+Locking the monitor, leaving the app or starting a live stream turns listening off. Use the
+monitor's zoom control to change optical lenses on Pocket 4 Pro.
+
+While Voice is armed, the mic stays visible when you collapse View Assist.
+Tap **Voice** again to stop listening.
 
 ## How Swift reaches Android
 

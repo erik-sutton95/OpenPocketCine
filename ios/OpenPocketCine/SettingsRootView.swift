@@ -29,8 +29,7 @@ struct SettingsRootView: View {
             preferences: OperatorPrefs.common, display: OperatorPrefs.display, assist: model.assist,
             library: model.session.mediaLibrary, operatorSession: model.operatorSession,
             configuration: configuration.withCameraPresets(model.cameraPresets)
-                .withVoiceControl(MonitorVoiceControl.supported ? model.voiceControl.preferences : nil,
-                    supportsLens: model.session.supportsVoiceLens)
+                .withVoiceControl(MonitorVoiceControl.supported ? model.voiceControl.preferences : nil)
                 .withLiveStream(model.liveStream))
     }
 
@@ -154,7 +153,7 @@ struct SettingsRootView: View {
             model: model.settingsSupport, actions: model.settingsSupportActions, links: [], privacy: nil,
             source: browserDestination("settings.source", "Source Code", OpenPocketCineLinks.source),
             terms: browserDestination("settings.terms", "Terms of Use", OpenPocketCineLinks.terms),
-            reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: MonitorSettingsCopy.shareDiagnostics,
+            reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: DiagnosticsSendCopy.shareHelp(),
             report: { model.isProblemReportPresented = true },
             shareReport: { AnyView(MonitorActivityShareSheet(items: [$0])) },
             deleteStoredReports: { AppDiagnostics.incidents.deleteStoredIncidents {} },

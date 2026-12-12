@@ -1,16 +1,18 @@
 [versions]
 androidCompileSdk = "37"
-agp = "9.5.1"
-kotlin = "2.4.21"
+# Compose 1.13 (compose-bom 2026.12) needs compileSdk 37.1 or later; io.github.kyant0:backdrop 2.0.2 needs 37.2.
+androidCompileSdkMinor = "2"
+agp = "9.5.3"
+kotlin = "2.5.0"
 coroutines = "1.11.0"
-composeBom = "2026.09.00"
+composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 androidxCore = "1.19.1"
 coreSplashscreen = "1.2.0"
 json = "20260814"
 media3 = "1.11.1"
 okhttp = "5.5.1"
-kyantBackdrop = "2.0.1"
+kyantBackdrop = "2.0.2"
 kyantShapes = "1.2.1"
 mlkitFaceDetection = "16.1.7"
 

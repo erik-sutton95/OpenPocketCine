@@ -8,14 +8,107 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
-- On supported iPhones and Android phones, arm Voice Control from the Field Monitor to start or
-  stop recording and recall presets on-device. Each action has its own switch. On iPhone,
-  Pocket 4 Pro can also switch between its 1× and 3× lenses by voice.
+- On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
+  Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
+  preset while the camera is idle. Long-press Voice to choose which commands to allow in
+  Settings under Controls.
+- Mac: the module runs optimized for Mac, so text and controls show at normal Mac size instead of
+  the whole window scaled to 77 %. In the dock the picture is centred below the status row with no
+  dark band above it, a window stays at least 800 by 600, and the scroll wheel steps ISO, shutter,
+  WB and the other dial settings while the pointer rests on one or its popup is open (a mouse
+  detent is one step, a trackpad steps every short distance, down or right is the next value; a
+  fast spin sends the latest value). The iOS and Android apps are unchanged (OpenCine #403).
+- Mac: in the dock the camera window works like a desktop app. The title bar is a toolbar with
+  the tabs, the take (STBY or REC and the timecode), and real Media and Settings buttons. One status
+  row under it shows link, battery, card, format, log profile, mode and audio, and the picture starts
+  below it. There is no interface lock on the Mac. Keys: ⌘R record, ⌘, settings, ⌘⇧M media,
+  ⌘1 to ⌘9 a tab, ⌃⇥ and ⌃⇧⇥ the next and previous tab, D the display overlays. Its tab is named Osmo (was Pocket); the webcam input keeps its name. The iOS
+  and Android apps are unchanged (OpenCine #403).
+- Mac: the app builds for Mac Catalyst as the Osmo camera module of the OpenCine desktop app
+  (`just macos-build`, manifest in `macos/module.json`). Started by the OpenCine dock, it feeds
+  its clean picture to the dock's webcam input. Its window carries the dock's camera tabs in the
+  title bar and moves like any Mac window (needs OpenCine 0.2.0). Not released yet: it waits for the hardware pass
+  and Developer ID signing. The iOS and Android apps are unchanged (OpenCine #403).
+- Mac: pairing a Pocket or Nano moves the camera onto the Mac's network (a router or venue
+  Wi-Fi the Mac reaches by Wi-Fi or Ethernet) instead of the camera's own Wi-Fi, which a Mac
+  cannot join. The network and its password are asked for once and reused for every camera
+  after that, with Change network on the pair page. The iOS and Android apps are unchanged
+  (OpenCine #403). The network page names the Mac's current Wi-Fi and the networks it sees
+  nearby (Location allowed); with nothing to list, Other network is its first row and a line
+  says why.
+
+## [1.0.0] - 2026-11-30
+
+<!-- DRAFT, owner to confirm: the release date above, and that 1.0.0 ships from this window. -->
+
+First App Store release of the iOS app, after 0.2.0. The operator-facing lists are in the
+[1.0.0 release notes](handbook/src/content/docs/releases/1-0-0.md). Builds against OpenCine
+`80247e7`.
+
+### Added
+
+- iOS: privacy manifests (`PrivacyInfo.xcprivacy`) for the app and the Watch companion. They
+  declare the required-reason APIs the code uses (UserDefaults, elapsed time since boot, file
+  timestamps inside the app's container) and the data that leaves the phone only by the
+  operator's choice: opt-in crash, hang and feed reports with a random install identifier, and
+  the Report a problem form (message, optional reply email, chosen images, optional technical
+  details).
+
+### Changed
+
+- iOS: live streaming (added in 0.2.0 as untested on hardware) is confirmed on real hardware
+  (2026-11-30) and is a 1.0 feature: Twitch, YouTube, Facebook, Instagram or a Custom server from
+  Settings, Sharing, Live stream, then Go live. Pocket 4 Pro **1080p from camera** is still
+  unverified on hardware.
+- iOS: App Store builds no longer mention TestFlight. After Share Diagnostics or a screenshot the
+  note, and the Share Diagnostics help in Settings, name <support@openpocketcine.app> or a GitHub
+  issue; TestFlight builds keep the TestFlight wording.
+- iOS: the camera permission text says the app does not use the device's cameras (the linked
+  external USB capture source is not offered on Pocket).
+- iOS: the local setup templates (`*.local.xcconfig.example`) no longer ship inside the app.
+
+### Fixed
+
+- iOS: long freezes while live (Sentry OPENPOCKETCINE-IOS-4Z, -50). Status messages from the
+  camera now reach the screen in one batch instead of one at a time, gimbal debug text is only
+  built when the diagnostics read it, and each video frame reads the assist settings once
+  (OpenCine #398).
+- Camera Wi-Fi after a Wi-Fi or Hotspot setup on newer Pocket 4 and Pocket 4 Pro firmware: the
+  app no longer waits about 15 s for the camera's access point role, it moves on once the role is
+  stable (OpenCine #399).
+
+## [0.2.0] - 2026-11-22
+
+New version train after 0.1.8. The operator-facing iOS and Android lists are in the
+[0.2.0 release notes](handbook/src/content/docs/releases/0-2-0.md). Builds against OpenCine
+`4d043fc`.
+
+### Added
+
 - iOS: live streaming of the monitor's camera to Twitch, YouTube, Facebook, Instagram or a Custom
   server (plain `rtmp://` allowed there with a warning, for TikTok LIVE): Settings, Sharing, Live
   stream, then Go live over the picture. Camera Wi-Fi blocks it; a shared Wi-Fi network or the
   phone's hotspot allows it. While the monitor is closed, a Live pill at the top shows the stream
   with Stop. Untested on hardware (discussion #54).
+- Android: the same live streaming (Live stream card on the Sharing tab, Go live on the monitor,
+  the Live pill with Stop at the app root). Untested on hardware.
+- Live stream quality: when the camera feed is below 1080p, the card offers **1080p upscaled**
+  beside **Camera feed**, on iOS and Android.
+- iOS, Pocket 4 Pro: **1080p from camera**. The camera publishes its own 1080p stream to the phone
+  over the phone's hotspot or a saved shared network, and Go live relays it. Pocket 4 and Pocket 3
+  stay hidden, and Android does not offer it yet.
+- Zoom panel: holding zoom opens one panel on the trailing edge with the current zoom, three
+  presets, a ramp key and a vertical ruler. Drag the ruler for smooth zoom (two decimals, a tick
+  every 0.1x); tap an empty preset or hold any preset to save the current zoom, tap a saved one to
+  go there. The ramp key opens a **Preset ramp** popup (Off, or 0.5 s steps up to 10 s). Replaces
+  the half-disc zoom dial on iOS and Android.
+- Go live sits under the timecode block (top right) and steps aside while the zoom panel is open.
+- **Camera presets** card, first on the Settings Controls tab: save the connected camera's exposure
+  and white balance under a name and recall them; recall reports what the camera skipped.
+- GUIDES options add **Action safe** and **Title safe**, each with a size, drawn inside the frame
+  lines on live view and playback.
+- Android: the photo viewer has the playback View Assist bar (peaking, false colour, zebra) with
+  the same options as clips.
 - The monitor's lock button also holds the screen rotation, upside-down landscape
   included, so a phone mounted inverted no longer flips when it is levelled (discussion #564).
 
@@ -23,9 +116,15 @@ All notable changes to this project are documented here. The format is based on
 
 - Pocket 4 Pro: digital zoom now reaches 18x (DJI's November 2026 firmware). On older firmware the
   camera stops at 12x and the zoom readout shows 12x (#645).
+- Android Multiview matches iPhone: toolbar order Layout, Camera, Fit, LUT; tile tally (`REC 01:05`,
+  `STBY`); the format line; a rejected record shows its note on the tile; and the settings popup
+  follows the iPhone order and keeps its editor across a record start or stop. iOS Multiview now
+  runs on OpenCine's shared Multiview screen with no visible change.
 
 ### Fixed
 
+- A Pocket 4 Pro that reports an unrecognized Wi-Fi role is switched to station mode once
+  instead of being refused by Wi-Fi or Hotspot setups and Multiview.
 - iOS AirPods head tracking no longer drives the gimbal in FPV or Direction Lock, where it
   jumped the gimbal toward its limit; Calibrate asks for Follow or Tilt locked instead.
 - When the gimbal is past the head tracking range, head tracking stops and says so instead

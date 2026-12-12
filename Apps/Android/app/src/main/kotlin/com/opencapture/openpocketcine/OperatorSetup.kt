@@ -88,6 +88,7 @@ internal fun operatorSetupApp(model: AppModel) = OperatorSetupApp(
     },
     cameraPresets = model.cameraPresets,
     voicePreferences = model.voicePreferences,
+    consumeVoiceSettingsRequest = model.operatorSession::consumeVoiceSettingsRequest,
     liveStream = { com.opencapture.opencine.appkitnative.liveStreamSettingsSource(model.liveStream?.coordinator) },
 )
 

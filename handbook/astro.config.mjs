@@ -58,6 +58,18 @@ export default defineConfig({
           items: [
             { label: 'Device references', slug: 'devices' },
             {
+              label: 'Osmo Pocket 2', translations: { 'zh-TW': 'Osmo Pocket 2' }, collapsed: true,
+              items: [
+                { label: 'Overview and evidence', slug: 'devices/pocket-2' },
+                { label: 'Command comparison', slug: 'devices/pocket-2/commands' },
+                { label: 'Connection and live view', slug: 'devices/pocket-2/connection' },
+                { label: 'Modes, settings and telemetry', slug: 'devices/pocket-2/modes' },
+                { label: 'Zoom and gimbal controls', slug: 'devices/pocket-2/controls' },
+                { label: 'Media library over TCP 6001', slug: 'devices/pocket-2/media' },
+                { label: 'Coverage and implementation', slug: 'devices/pocket-2/coverage' },
+              ],
+            },
+            {
               label: 'Osmo Pocket 3', translations: { 'zh-TW': 'Osmo Pocket 3' }, collapsed: true,
               items: [
                 { label: 'Overview and evidence', slug: 'devices/pocket-3' },
@@ -125,6 +137,8 @@ export default defineConfig({
         {
           label: 'Release notes', translations: { 'zh-TW': '版本說明' },
           items: [
+            { label: '1.0.0', translations: { 'zh-TW': '1.0.0 版' }, slug: 'releases/1-0-0' },
+            { label: '0.2.0', translations: { 'zh-TW': '0.2.0 版' }, slug: 'releases/0-2-0' },
             { label: '0.1.8', translations: { 'zh-TW': '0.1.8 版' }, slug: 'releases/0-1-8' },
             { label: '0.1.5', translations: { 'zh-TW': '0.1.5 版' }, slug: 'releases/0-1-5' },
             { label: 'Open beta 102', translations: { 'zh-TW': '公開測試 102 版' }, slug: 'releases/beta-102' },

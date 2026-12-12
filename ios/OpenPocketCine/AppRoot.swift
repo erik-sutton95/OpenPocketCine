@@ -1,4 +1,3 @@
-import AVFAudio
 import CoreVideo
 import MonitorPresentation
 import MonitorUI
@@ -6,6 +5,9 @@ import Observation
 import OpenCineAppKit
 import OpenCineAppKitApple
 import OpenCineCameraControls
+#if targetEnvironment(macCatalyst)
+    import OpenCineVirtualCamera
+#endif
 import OpenCineCore
 import OpenCineDJI
 import OpenCineFrameIO
@@ -25,13 +27,13 @@ import OpenCineDJIApple
 @Observable
 final class AppModel {
     var session: CameraSession
+    @ObservationIgnored let referenceStore: MonitorReferenceStore?
     @ObservationIgnored let playbackAudioSession = MonitorPlaybackAudioSession()
     /// Saved cameras, nearby sightings, pairing and connect attempts (SHELL-02): the shared flow
     /// over the DJI integration, which connects through `session`.
     let cameras: CamerasModel
     let control = MonitorControlModel()
-    let voiceControl = MonitorVoiceControl()
-    @ObservationIgnored private var settingsVoiceResume: VoiceCommandPermit?
+    let voiceControl: MonitorVoiceControl
     let shell: ShellModel
     /// The connected camera's exposure and white balance presets (Settings, Controls tab), kept
     /// beside the saved cameras.
@@ -42,6 +44,11 @@ final class AppModel {
     #endif
     /// A saved hotspot connect waiting for the operator to turn Personal Hotspot on.
     var hotspotQuestion: HotspotQuestion?
+    #if targetEnvironment(macCatalyst)
+        /// The network new cameras join on the Mac: asked for once, then reused (a Mac cannot join a
+        /// camera's own Wi-Fi). Its password stays in `MultiviewNetworkStore`.
+        let cameraNetwork: CameraNetworkPairing
+    #endif
     /// Live streaming (the shared OpenCine coordinator); only the app's root model streams.
     private(set) var liveStream: LiveStreamCoordinator?
 
@@ -53,6 +60,7 @@ final class AppModel {
         #endif
         let session = session ?? CameraSession()
         self.session = session
+        referenceStore = connects ? MonitorReferenceStore() : nil
         var port: any DJIConnectPort = session
         var defaults = UserDefaults.standard
         #if targetEnvironment(simulator)
@@ -77,7 +85,16 @@ final class AppModel {
                 ] : [],
             store: Self.camerasStore(defaults))
         shell = ShellModel(cameras: cameras, control: control)
+        #if targetEnvironment(macCatalyst)
+            cameraNetwork = CameraNetworkPairing(
+                store: CameraNetworkStore(defaults: defaults, key: "desktop.cameraNetwork"),
+                password: { MultiviewNetworkStore.load(ssid: $0, hotspot: false)?.password },
+                savePassword: { MultiviewNetworkStore.save(ssid: $0.ssid, password: $0.password, hotspot: false) },
+                // A Mac names its Wi-Fi only through CoreWLAN (OpenCine's ComputerWiFi).
+                currentNetwork: { await ComputerWiFi.currentNetwork() })
+        #endif
         cameraPresets = CameraSettingsPresetsModel(store: CameraSettingsPresetStore(storage: defaults), shell: shell)
+        voiceControl = MonitorVoiceControl(preferences: MonitorVoicePreferences(storage: defaults))
         // The save rules a DJI record follows: another camera's network is never saved with
         // this one, and a setup that moves the camera is remembered before it moves it.
         integration.savedCameras = { [weak self] in self?.cameras.saved ?? [] }
@@ -174,8 +191,10 @@ final class AppModel {
         hotspotQuestion = nil
         question?.answer(connect)
     }
-    @ObservationIgnored let watchRelay = WatchRelay()
-    @ObservationIgnored private var watchRelayActivated = false
+    #if !targetEnvironment(macCatalyst)
+        @ObservationIgnored let watchRelay = WatchRelay()
+        @ObservationIgnored private var watchRelayActivated = false
+    #endif
     /// The camera session and link the watch last showed. Watch presses are aimed at it, never
     /// at whatever `session` holds when the press lands (STATE-01).
     @ObservationIgnored private(set) var watchTarget: ControlTarget?
@@ -718,7 +737,9 @@ final class AppModel {
     func noteLeftLive() {
         operatorSession.close()
         captureSheet = nil
-        watchRelay.retireSource()
+        #if !targetEnvironment(macCatalyst)
+            watchRelay.retireSource()
+        #endif
         watchTarget = nil
         watchCommandSource = nil
         relaySource = nil
@@ -753,71 +774,82 @@ final class AppModel {
     }
 
     func activateWatchRelay() {
-        guard !watchRelayActivated else { return }
-        watchRelayActivated = true
-        watchRelay.onToggleRecord = { [weak self] in
-            self?.watchToggleRecord()
-                ?? WatchCommandResult(
-                    accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
-        }
-        watchRelay.onCapture = { [weak self] in
-            self?.watchCapture()
-                ?? WatchCommandResult(
-                    accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
-        }
-        watchRelay.onAdmittedToggleRecord = { [weak self] admission in
-            self?.watchShutter(photo: false, watchAdmission: admission)
-                ?? WatchCommandResult(
-                    accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
-        }
-        watchRelay.onAdmittedCapture = { [weak self] admission in
-            self?.watchShutter(photo: true, watchAdmission: admission)
-                ?? WatchCommandResult(
-                    accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
-        }
-        watchRelay.onReachabilityChanged = { [weak self] in
-            guard let self else { return }
-            self.session.decoder.needsWatchPreview = self.watchRelay.hasCompanion
-            self.publishWatchState()
-        }
-        session.decoder.needsWatchPreview = watchRelay.hasCompanion
-        session.decoder.onWatchPreview = { [weak self] image, source, unmanaged in
-            guard let self else { return }
-            self.watchRelay.ingestPreview(
-                image, source: source, unmanaged: unmanaged,
-                mirrored: self.session.decoder.presentedPictureFlip ?? false,
-                flippedVertically: self.assist.flipsVertically,
-                timecode: self.liveStatus.clock,
-                isRecording: self.session.status.isRecording)
-        }
-        session.onChromePublished = { [weak self] in
-            self?.publishWatchState()
-        }
-        watchRelay.activate()
-        publishWatchState()
+        #if !targetEnvironment(macCatalyst)
+            guard !watchRelayActivated else { return }
+            watchRelayActivated = true
+            watchRelay.onToggleRecord = { [weak self] in
+                self?.watchToggleRecord()
+                    ?? WatchCommandResult(
+                        accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
+            }
+            watchRelay.onCapture = { [weak self] in
+                self?.watchCapture()
+                    ?? WatchCommandResult(
+                        accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
+            }
+            watchRelay.onAdmittedToggleRecord = { [weak self] admission in
+                self?.watchShutter(photo: false, watchAdmission: admission)
+                    ?? WatchCommandResult(
+                        accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
+            }
+            watchRelay.onAdmittedCapture = { [weak self] admission in
+                self?.watchShutter(photo: true, watchAdmission: admission)
+                    ?? WatchCommandResult(
+                        accepted: false, isRecording: false, error: WatchRelayCopy.connectFirst)
+            }
+            watchRelay.onReachabilityChanged = { [weak self] in
+                guard let self else { return }
+                self.session.decoder.needsWatchPreview = self.watchRelay.hasCompanion
+                self.publishWatchState()
+            }
+            session.decoder.needsWatchPreview = watchRelay.hasCompanion
+            session.decoder.onWatchPreview = { [weak self] image, source, unmanaged in
+                guard let self else { return }
+                self.watchRelay.ingestPreview(
+                    image, source: source, unmanaged: unmanaged,
+                    mirrored: self.session.decoder.presentedPictureFlip ?? false,
+                    flippedVertically: self.assist.flipsVertically,
+                    timecode: self.liveStatus.clock,
+                    isRecording: self.session.status.isRecording)
+            }
+            session.onChromePublished = { [weak self] in
+                self?.publishWatchState()
+            }
+            watchRelay.activate()
+            publishWatchState()
+        #else
+            // No watch on a Mac. The same clean preview tap feeds this module's webcam input, and
+            // asks for decoded frames whether or not a picture is presented.
+            if let host = DesktopModuleHost.current {
+                session.decoder.needsWatchPreview = true
+                session.decoder.onWatchPreview = { image, _, _ in host.publish(image) }
+            }
+        #endif
     }
 
     func publishWatchState() {
-        let target = session.control.target
-        let commandSource = session.commandOwner.map {
-            DJICommandAdmission(owner: $0, isCurrent: { true })
-        }
-        if watchTarget != target || watchCommandSource?.source != commandSource?.source
-            || watchCommandSource?.owner !== commandSource?.owner
-        {
-            watchRelay.retireSource()
-        }
-        watchTarget = target
-        watchCommandSource = commandSource
-        watchRelay.ingestState(
-            WatchRelayState.snapshot(
-                status: session.status,
-                timecode: liveStatus.clock,
-                phase: session.phase,
-                cameraName: session.connectedCamera?.name ?? "",
-                feedLive: session.decoder.lastPresentedAt != nil,
-                power: control.snapshot?.power ?? .unknown,
-                storage: control.snapshot?.storage ?? .unknown))
+        #if !targetEnvironment(macCatalyst)
+            let target = session.control.target
+            let commandSource = session.commandOwner.map {
+                DJICommandAdmission(owner: $0, isCurrent: { true })
+            }
+            if watchTarget != target || watchCommandSource?.source != commandSource?.source
+                || watchCommandSource?.owner !== commandSource?.owner
+            {
+                watchRelay.retireSource()
+            }
+            watchTarget = target
+            watchCommandSource = commandSource
+            watchRelay.ingestState(
+                WatchRelayState.snapshot(
+                    status: session.status,
+                    timecode: liveStatus.clock,
+                    phase: session.phase,
+                    cameraName: session.connectedCamera?.name ?? "",
+                    feedLive: session.decoder.lastPresentedAt != nil,
+                    power: control.snapshot?.power ?? .unknown,
+                    storage: control.snapshot?.storage ?? .unknown))
+        #endif
     }
 
     // MARK: Remote shutter (A2-32)
@@ -828,43 +860,16 @@ final class AppModel {
         shell.monitor != nil && shell.cover == nil && !isWatchingFeed
     }
 
-    var voiceControlTarget: VoiceControlTarget? {
-        guard shell.cover == nil else { return nil }
-        return voiceCameraTarget
-    }
-
     var voiceMonitorTarget: VoiceControlTarget? {
-        // Keep the hidden mic view mounted during an intentional pause for Settings.
-        // A disappearing view can otherwise disarm the session as the monitor resumes.
-        if shell.cover == .settings, settingsVoiceResume?.isCurrent == true { return voiceCameraTarget }
-        return voiceControlTarget
-    }
-
-    private var voiceCameraTarget: VoiceControlTarget? {
-        guard shell.monitor != nil, !isWatchingFeed, !operatorSession.locked, !session.isLocked,
+        guard shell.monitor != nil, shell.cover == nil || shell.cover == .settings,
+            !isWatchingFeed, !operatorSession.locked, !session.isLocked,
             !session.isMultiviewBorrowed, !session.isBrowsingMedia, liveStream?.isRunning != true
         else { return nil }
         return control.voiceTarget
     }
 
-    func pauseVoiceForSettings() {
-        guard voiceControl.armed, let target = voiceControlTarget else { return }
-        settingsVoiceResume = VoiceCommandPermit {
-            guard let current = voiceCameraTarget else { return false }
-            return current.session == target.session && current.epoch == target.epoch && current.mode == target.mode
-        }
-        voiceControl.disarm()
-    }
-
-    func cancelSettingsVoiceResume() { settingsVoiceResume = nil }
-
-    func resumeVoiceAfterSettings() {
-        let resume = settingsVoiceResume
-        settingsVoiceResume = nil
-        guard resume?.isCurrent == true, UIApplication.shared.applicationState == .active,
-            voiceControlTarget != nil, !voiceControl.armed
-        else { return }
-        liveVoiceControl?.toggle()
+    var voiceControlTarget: VoiceControlTarget? {
+        shell.cover == nil ? voiceMonitorTarget : nil
     }
 
     func executeVoiceCommand(
@@ -874,26 +879,22 @@ final class AppModel {
         let source = camera.control
         guard UIApplication.shared.applicationState == .active, arm.isCurrent, !camera.controlBusy,
             let target = voiceControlTarget, target.session == source.id, target.session == armedTarget.session,
-            target.epoch == armedTarget.epoch, let owner = camera.commandOwner
+            target.epoch == armedTarget.epoch, target.mode == armedTarget.mode, let owner = camera.commandOwner
         else { return "Camera control is unavailable." }
         let lens = camera.voiceOpticalLens
-        if command.changesSettings, camera.supportsVoiceLens, lens == nil {
+        if command.changesSettings, camera.hasDualOpticalLenses, lens == nil {
             return "The camera has not reported its active lens."
         }
         let permit = VoiceCommandPermit {
-            voiceControl.preferences.allows(command, supportsLens: camera.supportsVoiceLens) &&
-                voiceControlTarget == target && session === camera &&
-                (!command.changesSettings || (!control.recordPending &&
-                    (command == .switchLens || camera.voiceOpticalLens == lens)))
+            voiceControl.preferences.allows(command) && voiceControlTarget == target && session === camera &&
+                (!command.changesSettings || (!control.recordPending && camera.voiceOpticalLens == lens))
         }
         let native = DJICommandAdmission(owner: owner, isCurrent: { arm.isCurrent && permit.isCurrent })
         let admission = CommandDispatchAdmission(session: target.session, epoch: target.epoch,
             isCurrent: { native.isCurrent },
             submit: { command in await source.submit(command, admission: native) })
         return await control.executeVoiceCommand(command, target: target, presets: cameraPresets,
-            admission: admission, switchLens: {
-                await camera.switchVoiceLens(admission: native)
-            })
+            admission: admission)
     }
 
     /// One remote press toggles recording like the Record button, without the phone-side
@@ -1028,8 +1029,7 @@ struct AppRoot: View {
             DiagnosticCenter.shared.install()
             AppModelDiagnosticsAnchor.model = model
             DiagnosticCenter.shared.onCopiedForTestFlight = { [weak model] in
-                model?.session.controlNote =
-                    "Diagnostics copied. Paste into TestFlight feedback"
+                model?.session.controlNote = DiagnosticsSendCopy.copiedNote()
             }
             model.prepareStartup()
             model.activateWatchRelay()
@@ -1157,11 +1157,10 @@ struct LinkExperience: View {
                 pair: {
                     model.shell.beginPairing()
                     if let sighting = model.cameras.nearby.first(where: { $0.id == model.cameras.selection }) {
-                        model.cameras.connect(sighting)
+                        model.pair(sighting)
                     }
                 }),
-            pairingFlow: model.pairingWizard().flow(
-                model.cameras, onDone: { model.shell.endPairing() }, rescan: { model.session.startScan() }),
+            pairingFlow: model.pairingFlow(),
             coverPresentation: .shell
         ) { _ in
             LiveViewScreen()
@@ -1170,12 +1169,6 @@ struct LinkExperience: View {
         }
         .onChange(of: model.shell.cover) { old, next in
             if old == .media, next != .media { model.session.endMediaBrowse() }
-            if old == .settings, next != .settings { model.resumeVoiceAfterSettings() }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)
-            .receive(on: DispatchQueue.main)) { note in
-            let type = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
-            if type == AVAudioSession.InterruptionType.began.rawValue { model.cancelSettingsVoiceResume() }
         }
         .ignoresSafeArea()
         // "1080p from camera": the camera's own picture replaces the monitor while it streams.
@@ -1248,10 +1241,7 @@ struct LinkExperience: View {
             if phase == .openingDatalink { LocalVPNNotice.app.noteIfActive() }
         }
         .onChange(of: scenePhase) { _, phase in
-            guard phase == .active else {
-                model.cancelSettingsVoiceResume()
-                return
-            }
+            guard phase == .active else { return }
             // Back from Settings: offer Connect again rather than guessing the hotspot is on.
             model.hotspotQuestion?.reaskOnReturn = false
             #if targetEnvironment(simulator)

@@ -28,12 +28,13 @@ iOS links the core via Swift Package Manager. Android does **not** consume that 
 
 ### Android SDK
 
-The app and the shared `monitor-ui` library use the same `androidCompileSdk`
-version in their `gradle/libs.versions.toml` catalogs (API 37). Install the stable SDK platform
-with `sdkmanager "platforms;android-37.0"`, or let Gradle install it after accepting
-the Android SDK licenses. `minSdk` remains 29 and the app's `targetSdk` remains 36.
-The newer compile SDK satisfies the Compose dependencies' declared requirements;
-it does not opt the app into Android 17 target-SDK behavior changes.
+The app compiles against API 37.2 (`androidCompileSdk` and `androidCompileSdkMinor` in
+`gradle/libs.versions.toml`): Compose 1.13 from compose-bom 2026.12 requires 37.1 or later, and backdrop 2.0.2 requires 37.2.
+The shared `monitor-ui` library takes its compile SDK from OpenCine's catalog at the pinned
+revision. Install the stable SDK platform with `sdkmanager "platforms;android-37.2"`, or let
+Gradle install it after accepting the Android SDK licenses. `minSdk` remains 29 and the app's
+`targetSdk` remains 36. The newer compile SDK satisfies the Compose dependencies' declared
+requirements; it does not opt the app into Android 17 target-SDK behavior changes.
 
 AAR metadata checks stay enabled in both Android modules. The library's AAR
 packaging task consumes their output, so disabling them can fail on a clean

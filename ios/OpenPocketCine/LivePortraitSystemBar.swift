@@ -50,7 +50,7 @@ struct LivePortraitSystemBar: View {
                     }
                     if model.chromeSectionMounts(.railSettings) || model.session.status.isRecording
                     {
-                        LiveSettingsButton { model.openSettings() }
+                        LiveSettingsButton { model.shell.open(.settings) }
                             .chromeEditable(.railSettings, editing: editing)
                         Spacer(minLength: 14)
                     }

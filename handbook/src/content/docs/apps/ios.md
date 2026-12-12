@@ -218,6 +218,24 @@ picture. Mirror changes only the display: recordings and scopes stay
 unflipped, and Vertical leaves the joystick directions unchanged. Video
 playback uses the same axes with its own on/off choice.
 
+## Reference frame
+
+Expand the View Assist tray in Live View and tap **REF** to open the Reference
+options, then tap **Save live frame**. You can also pause a video in Media and
+tap the reference button (**Use as reference**) in the header. A reference saved
+from Media shows when you return to a compatible live picture. The app keeps one
+reference on this phone after a restart or camera reconnect. Saving again asks
+**Replace reference?** first.
+
+With a saved reference that fits the live picture, tap **REF** to show or hide
+it. Touch and hold **REF** to open the options. Choosing a **Mode** shows the
+reference. **Blend** starts at 50% opacity. In **Split**, choose **Left** or
+**Right** for the reference and drag the divider to change how much of each
+image you see. Split starts at 100% opacity. Lower it to see the live picture
+through the reference on the chosen side. Each mode keeps its own opacity.
+If the framing differs, match the aspect and desqueeze or replace the
+reference. The comparison appears in Live View only.
+
 ## Level
 
 Enable **LEVEL** in View Assist to see how level the picture is against
@@ -585,16 +603,19 @@ Camera Wi-Fi connect. If live view never starts after Wi-Fi joins, pause local
 VPNs and ad blockers or exclude this app
 ([Troubleshooting](../../guides/troubleshooting/)).
 
-## Voice Control
+## Voice control
 
-On supported iPhones running iOS 26 or later, open **Settings → Controls → Voice Control** to
-choose which commands are allowed. Start and Stop have separate switches. In the Field Monitor,
-expand View Assist and tap **Voice**, the last tool. Allow microphone access when asked.
+On supported iPhones running iOS 26 or later, expand View Assist in the Field Monitor. Tap
+**Voice**, the last tool, to start listening. Allow microphone access when asked.
 Recognition runs on the iPhone after the English speech model downloads.
 
-The mic pauses while Settings is open and resumes when you return to the same live camera with
-the app still in the foreground. Locking the monitor, backgrounding the app or starting a live
-stream turns off listening.
+Long-press **Voice** to open **Settings → Controls** at the **Voice control** card, even
+when all three commands are off. Turn on at least one of Start recording, Stop recording or
+Recall preset before tapping **Voice** to listen.
+
+Opening Settings pauses listening. Voice resumes only if it was already on, at least one
+command is enabled and you return to the same camera and mode without reconnecting. Locking
+the monitor, leaving the app or starting a live stream turns listening off.
 
 - “Camera, start” or “Camera, record” starts a clip.
 - “Camera, stop” ends the current clip.
@@ -602,9 +623,9 @@ stream turns off listening.
 - “Camera, load next” and “Camera, load previous” follow the order shown in Settings from the
   last successful recall. In a fresh session, next starts at the first preset and previous at
   the last. The list does not wrap.
-- With a Pocket 4 Pro connected, enable **Switch lens** to use “Camera, switch lens” or “Camera,
-  change lens.” Either phrase switches between 1× and 3× when the camera is idle and the current
-  format and color profile allow the change. Switch out of D-Log2 before switching to 3×.
+
+While Voice is armed, the mic stays visible when you collapse View Assist.
+Tap **Voice** again to stop listening.
 
 ## Device requirements
 
@@ -633,8 +654,11 @@ If pairing or live view fails, tap **Report a problem** on the pairing screen or
 in **Operator Setup → System**. It works before your first successful pairing;
 technical details and a reply email are optional. For a local diagnostic export,
 use pairing's overflow menu → **Share Diagnostics** or System → **Diagnostic
-options → Save diagnostic report**. You can also take a screenshot for TestFlight
-and paste the copied diagnostics into the feedback.
+options → Save diagnostic report**. In a TestFlight build, taking a screenshot
+also copies a short diagnostics summary to paste into the TestFlight feedback.
+The App Store build leaves your clipboard alone when you take a screenshot; use
+**Share Diagnostics** and email the copied summary to <support@openpocketcine.app>
+or paste it into a GitHub issue.
 
 ### False color during exposure changes
 

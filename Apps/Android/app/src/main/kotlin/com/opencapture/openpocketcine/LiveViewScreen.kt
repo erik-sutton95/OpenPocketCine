@@ -113,6 +113,7 @@ fun LiveViewScreen(model: AppModel) {
         display = MonitorLiveFeedDisplay(plan, CameraCommands.liveViewFlip(poseViewFlip, assist.mirrorsHorizontally),
             model::chromeSectionMounts, model.portraitFeedAspect, model.virtualJoystickSize, model.hdrDisplayActive),
         cover = cover,
+        reference = model.monitorReferenceStore,
         onOperatorMenu = { model.disconnect() },
         // The camera holds its overlay chrome while a cover hides the live picture.
         onCover = { session.setOperatorOverlayHeld(it != null) }) {
@@ -142,7 +143,7 @@ fun LiveViewScreen(model: AppModel) {
                 model.gimbalGamepad.noteBlocked(model)
                 model.endGimbalStick()
                 if (reason == MonitorInputBlock.LOCK) session.cancelProgrammedMove()
-            }, modifier = modifier, voice = voice, picture = picture)
+            }, modifier = modifier, reference = reference, voice = voice, picture = picture)
         // Go live, its status, notice and warnings under the timecode block (top right); they
         // step aside while the zoom ruler is open.
         model.liveStream?.let { LiveStreamOverlay(it.coordinator, hidden = chrome.session.zoomDialOpen) }

@@ -6,7 +6,13 @@ import MonitorUI
 import Observation
 import OpenCineAppKit
 import OpenCineCameraControls
-import class OpenCineApple.CameraHotspotSystem
+import enum OpenCineCore.HostDevice
+import enum OpenCineCore.StationCopy
+#if targetEnvironment(macCatalyst)
+    import struct OpenCineCore.CameraHotspotHost
+#else
+    import class OpenCineApple.CameraHotspotSystem
+#endif
 import struct OpenCineApple.SharedNetworkStore
 import class OpenCineCore.LocalVPNNotice
 import struct OpenCineCore.SavedCamera
@@ -178,17 +184,14 @@ final class CameraSession {
     @ObservationIgnored private var statusStorage = CameraStatus()
     @ObservationIgnored private(set) var cameraReportedCapture = CameraStatus() {
         didSet {
-            let lens = Self.voiceLens(in: cameraReportedCapture, dualLens: cameraModel?.isPocket4Pro == true)
+            let lens = Self.voiceLens(in: cameraReportedCapture, dualLens: hasDualOpticalLenses)
             if voiceOpticalLens != lens { voiceOpticalLens = lens }
         }
     }
-    enum OpticalLens {
-        case wide, tele
-
-        var otherVoiceLens: VoiceCommand.Lens { self == .wide ? .tele : .wide }
-    }
+    /// A reported optical switch invalidates any queued voice preset recall.
+    enum OpticalLens { case wide, tele }
     private(set) var voiceOpticalLens: OpticalLens?
-    var supportsVoiceLens: Bool { cameraModel?.isPocket4Pro == true }
+    var hasDualOpticalLenses: Bool { cameraModel?.isPocket4Pro == true }
 
     nonisolated static func voiceLens(in reported: CameraStatus, dualLens: Bool) -> OpticalLens? {
         guard dualLens, let raw = reported.zoomLens, raw > 0 else { return nil }
@@ -231,10 +234,21 @@ final class CameraSession {
     #endif
     /// This session's one camera hotspot owner, kept across reconnects: a retry or cleanup
     /// never reaches the OS while an earlier join is still pending there.
-    @ObservationIgnored private let cameraHotspot = CameraHotspotSystem()
+    #if !targetEnvironment(macCatalyst)
+        @ObservationIgnored private let cameraHotspot = CameraHotspotSystem()
+    #endif
     private var networkHost: DjiAppleTransportHost {
         var host = DjiAppleTransportHost.pocket
-        host.hotspot = cameraHotspot.host
+        #if targetEnvironment(macCatalyst)
+            // macOS has no app-driven camera Wi-Fi join: refuse here, never reach NEHotspot.
+            host.hotspot = CameraHotspotHost(
+                withAttempt: { _, _ in
+                    throw DjiAppleWiFiJoiner.JoinError.failed("this Mac cannot join a camera's Wi-Fi by itself")
+                },
+                remove: { _, _ in }, currentSSID: { nil }, configuredSSIDs: { [] })
+        #else
+            host.hotspot = cameraHotspot.host
+        #endif
         return host
     }
     private var connectionTransport: DjiAppleConnectionTransport {
@@ -2383,59 +2397,6 @@ final class CameraSession {
     func refreshAudioState() async {
         cameraSettings.refreshAudio()
         await cameraSettings.waitForPending()
-    }
-
-    func switchVoiceLens(admission: DJICommandAdmission) async -> String {
-        let reported = cameraReportedCapture
-        guard let sourceLens = Self.voiceLens(in: reported, dualLens: supportsVoiceLens) else {
-            return "The camera has not reported its active lens."
-        }
-        let lens = sourceLens.otherVoiceLens
-        let factor: Double = lens == .wide ? 1 : 3
-        let label = lens.label
-        guard admission.admits(commandOwner), !controlBusy, !gimbalMoveRunning, !editorReconciliation.hasFormat,
-            zoomPinchPreview == nil, zoomOptimistic == nil, !zoomColor.snapshot.hopPending,
-            !zoomColor.snapshot.restoreOnWide, zoomColor.snapshot.pendingFactor == nil,
-            status.shootingMode == reported.shootingMode, status.videoFormat == reported.videoFormat,
-            status.colorMode == reported.colorMode
-        else { return "The \(label) is unavailable in the current camera settings." }
-        if CamFov.colorMode(forZoom: factor, current: reported.colorMode) != nil {
-            return "Switch out of D-Log2 before using the 3× lens."
-        }
-        guard let position = Self.voiceLensPosition(lens, model: cameraModel, reported: reported) else {
-            return "The \(label) is unavailable in the current camera settings."
-        }
-        // Use the manual zoom-stop owner for admission and readout updates. The guards above
-        // exclude commands that would change format or switch the color profile.
-        let sourcePermit = VoiceCommandPermit { voiceOpticalLens == sourceLens }
-        let write = DJICommandAdmission(owner: admission.owner) { admission.isCurrent && sourcePermit.isCurrent }
-        var stage: ControlWireEvent?
-        setZoom(factor, admission: write) { stage = $0 }
-        let deadline = ContinuousClock.now + .milliseconds(2500)
-        while admission.isCurrent, !Task.isCancelled, ContinuousClock.now < deadline {
-            if stage == .notSent { return "The lens command was not sent." }
-            if stage == .refused { return "The camera refused the lens change." }
-            let current = cameraReportedCapture
-            if current.zoomLens == position, current.videoFormat == reported.videoFormat,
-                current.shootingMode == reported.shootingMode, current.colorMode == reported.colorMode
-            {
-                return lens.confirmation
-            }
-            try? await Task.sleep(for: .milliseconds(50))
-        }
-        return "The camera did not confirm the \(label)."
-    }
-
-    nonisolated static func voiceLensPosition(_ lens: VoiceCommand.Lens, model: CameraModel?,
-        reported: CameraStatus) -> UInt16?
-    {
-        let factor: Double = lens == .wide ? 1 : 3
-        guard let model, model.isPocket4Pro, reported.recordingReported, !reported.isRecording, !reported.isPhoto,
-            let format = reported.videoFormat, let color = reported.colorMode, let current = reported.zoomLens,
-            current > 0, model.activeZoomStops(resolution: format.resolution, shootingMode: reported.shootingMode).contains(factor),
-            CamFov.colorMode(forZoom: factor, current: color) == nil
-        else { return nil }
-        return lens == .wide ? CamFov.lens1x : CamFov.lens3x
     }
 
     /// `0x02/0x18` via `Commands.setVideoFormat(resolution:frameRate:)`.
@@ -4990,6 +4951,14 @@ final class CameraSession {
         case hostWiFi(String)
         case stationCameraMissing(String)
         case nanoWake
+
+        /// The Mac module's words when the camera joined `network` but the Mac cannot reach it:
+        /// the shared station words, plus the Wi-Fi 7 quirk of the Pocket 4 Pro.
+        static func macStationCameraMissing(_ network: String) -> String {
+            StationCopy.notFoundOnNetwork(network, host: .mac)
+                + " On a Wi-Fi 7 router, turn off MLO for this network (or use a network without it)."
+        }
+
         var errorDescription: String? {
             switch self {
             case .creds: "couldn't read the camera's Wi-Fi credentials"
@@ -5011,10 +4980,16 @@ final class CameraSession {
                 "Bluetooth reached a different camera than the one you tapped. Pocket and Nano are separate — pick the Nano or Pocket row in the list."
             case .setupNotSaved:
                 "this setup's password is missing on this device. Edit the setup and enter it again"
-            case .hostWiFi:
-                "this iPhone could not join the Wi-Fi. Check the password and that the network is in range"
-            case .stationCameraMissing:
-                "the camera joined the Wi-Fi, but this iPhone cannot reach it there. The router is keeping the two apart: on a Wi-Fi 7 router turn off MLO for this network (or add a camera network without it), and turn off client isolation. The Hotspot setup avoids the router"
+            #if targetEnvironment(macCatalyst)
+                // The Mac never joins: it is on the network by Wi-Fi or Ethernet.
+                case .hostWiFi: StationCopy.noStationNetwork
+                case .stationCameraMissing(let network): Self.macStationCameraMissing(network)
+            #else
+                case .hostWiFi:
+                    "this iPhone could not join the Wi-Fi. Check the password and that the network is in range"
+                case .stationCameraMissing:
+                    "the camera joined the Wi-Fi, but this iPhone cannot reach it there. The router is keeping the two apart: on a Wi-Fi 7 router turn off MLO for this network (or add a camera network without it), and turn off client isolation. The Hotspot setup avoids the router"
+            #endif
             case .nanoWake:
                 "the Nano did not confirm its Wi-Fi wake. Keep it powered on and try again"
             }

@@ -17,7 +17,7 @@ class ConformPreviewTest {
         }
         assertEquals("60 → 24 fps · 40%", MonitorConformPreview.label(60.0, 24.0))
         val availability = MonitorConformPreview.availability(MonitorConformPreview.Source(captureRate = 120.0))
-        assertEquals(MonitorConformPreview.targetRates, availability.targets)
+        assertEquals(MonitorConformPreview.targetRates + listOf(48.0, 50.0, 59.94, 60.0), availability.targets)
         val speed = MonitorConformPreview.speed(60.0, 24.0)
         assertEquals(15.0, MonitorConformPreview.conformedDuration(6.0, speed))
         assertEquals("0:15", MediaClipFormatting.durationLabel(MonitorConformPreview.conformedDuration(6.0, speed)))
