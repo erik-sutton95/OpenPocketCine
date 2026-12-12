@@ -45,6 +45,13 @@ struct SettingsRootView: View {
                     } : nil)
             }
         }
+        .onDisappear {
+            // The flag lives on the assist model, so Settings closing from outside (the session
+            // ending, starting to watch) must clear it, or the next Settings opens on the manager.
+            guard model.assist.teleprompterSettingsPresented else { return }
+            model.assist.teleprompter?.cancelImport()
+            model.assist.teleprompterSettingsPresented = false
+        }
     }
 
     private func closeSettings() {
