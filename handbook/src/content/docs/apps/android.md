@@ -60,6 +60,24 @@ preferences. The saved-camera document mirrors the legacy records so a later
 upgrade can merge edits made in an older build. **Forget** removes the camera's
 saved Wi-Fi credential as well as its saved card.
 
+## Teleprompter
+
+Open **Settings → Controls → Teleprompter** to paste text, choose a TXT or
+Markdown file, or load a direct HTTPS text link. Review the preview before
+**Use script** replaces the saved offline copy. Web pages and sign-in pages
+are not supported script links.
+
+The app stays on camera Wi-Fi. If the camera network has no internet, link
+imports and refreshes need another connection, such as mobile data. Without
+one, use **Paste** or **Import file**. Your saved script still works offline.
+
+On the live monitor, tap **PROMPT** in View Assist to show or hide the reader.
+Hold PROMPT for text size, speed, mirroring, background opacity and live-preview
+controls. The existing camera picture and recording controls stay in place;
+teleprompter controls never start or stop recording. Without a camera, use
+**Read** in the script manager. Opening the zoom ruler, hiding the reader
+or leaving the app pauses playback. This version uses timed scrolling without speech tracking.
+
 ## Field Monitor interface
 
 The camera battery gauge shows the percentage reported by your Osmo, or a dash

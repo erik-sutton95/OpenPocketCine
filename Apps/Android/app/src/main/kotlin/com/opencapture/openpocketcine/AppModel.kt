@@ -92,6 +92,7 @@ class AppModel(
     discovers: Boolean = false,
     connectPort: (DjiCameraSession) -> DjiConnectPort = { it },
     val reviewLaunch: com.opencapture.monitorui.ReviewLaunch? = null,
+    teleprompter: com.opencapture.opencine.appkit.MonitorTeleprompterModel? = null,
 ) : GamepadHost, GimbalChromeHost, CaptureSheetHost, OperatorSetupModel, AutoCloseable {
     private val appContext = context.applicationContext
     internal val monitorReferenceStore = com.opencapture.opencine.appkitnative.MonitorReferenceStore(appContext)
@@ -198,7 +199,8 @@ class AppModel(
     val scopeBus = com.opencapture.opencine.runtime.ScopeSampleBus()
     val inspectorPreview = com.opencapture.opencine.runtime.InspectorPreviewPipeline(
         scopeBus, { com.opencapture.opencine.runtime.NativeGlBackend.create(it) }, "OpcInspector")
-    override val assist = createLiveAssistState(appContext)
+    internal val teleprompter = teleprompter ?: OperatorPrefs.teleprompter(appContext)
+    override val assist = createLiveAssistState(appContext, this.teleprompter)
 
     /** The operator opened the pair page from the cameras page. */
     var pairing: Boolean

@@ -5,7 +5,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.opencapture.opencine.cameracontrols.OperatorAppInformation
 import com.opencapture.opencine.cameracontrols.OperatorDiagnostics
@@ -20,6 +23,7 @@ import com.opencapture.openpocketcine.diagnostics.DiagnosticCenter
 import com.opencapture.opencine.runtime.MonitorGlesUpscaler
 import com.opencapture.openpocketcine.lut.LUTPicker
 import com.opencapture.openpocketcine.settings.PanelCloseButton
+import com.opencapture.opencine.cameracontrols.MonitorTeleprompterDialog
 
 object SettingsHelpCopy : OperatorHelpCopy("OpenPocketCine") {
     const val PROTOCOL =
@@ -53,7 +57,7 @@ internal fun AppModel.operatorSetupState(): OperatorSetupState {
 }
 
 /** Pocket's copy, links, stores and pages, as on main. */
-internal fun operatorSetupApp(model: AppModel) = OperatorSetupApp(
+internal fun operatorSetupApp(model: AppModel, onOpenTeleprompter: (() -> Unit)? = null) = OperatorSetupApp(
     wordmark = "OPENPOCKETCINE",
     help = SettingsHelpCopy,
     prefs = OperatorPrefs,
@@ -88,13 +92,28 @@ internal fun operatorSetupApp(model: AppModel) = OperatorSetupApp(
     },
     cameraPresets = model.cameraPresets,
     liveStream = { com.opencapture.opencine.appkitnative.liveStreamSettingsSource(model.liveStream?.coordinator) },
+    teleprompter = onOpenTeleprompter,
 )
 
 @Composable
 fun OperatorSetupScreen(model: AppModel, onClose: () -> Unit) {
+    var teleprompterPresented by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalMonitorGlass provides null) {
         com.opencapture.opencine.cameracontrols.OperatorSetupScreen(
-            model, model.operatorSetupState(), remember(model) { operatorSetupApp(model) }, onClose)
+            model, model.operatorSetupState(), remember(model) {
+                operatorSetupApp(model) { teleprompterPresented = true }
+            }, onClose)
+        if (teleprompterPresented) {
+            MonitorTeleprompterDialog(model.teleprompter,
+                keepAwake = model.keepScreenAwake,
+                onClose = { teleprompterPresented = false },
+                onUseScript = if (model.isLive) ({
+                    model.assist.teleprompterEnabled = true
+                    model.assist.persist()
+                    teleprompterPresented = false
+                    onClose()
+                }) else null)
+        }
     }
 }
 

@@ -125,6 +125,6 @@ fun LiveViewScreen(model: AppModel) {
             }, modifier = modifier, reference = reference, picture = picture)
         // Go live, its status, notice and warnings under the timecode block (top right); they
         // step aside while the zoom ruler is open.
-        model.liveStream?.let { LiveStreamOverlay(it.coordinator, hidden = chrome.session.zoomDialOpen) }
+        model.liveStream?.let { LiveStreamOverlay(it.coordinator, hidden = chrome.session.zoomDialOpen, teleprompter = model.teleprompter) }
     }
 }

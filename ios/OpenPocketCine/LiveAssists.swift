@@ -24,14 +24,14 @@ extension MonitorLUTLooks {
 typealias LiveAssistState = MonitorAssistState<MonitorLUTLooks>
 
 extension MonitorAssistState where Looks == MonitorLUTLooks {
-    convenience init() {
+    convenience init(teleprompter: MonitorTeleprompterModel? = nil) {
         weak var state: LiveAssistState?
         self.init(
             looks: MonitorLUTLooks(), storage: .standard,
             keys: .init(
                 assist: "OpenPocketCine.Assist.v1", cleanPins: "OpenPocketCine.CleanViewPins.v1",
                 playback: "OpenPocketCine.PlaybackAssists.v1"),
-            cleanPinCases: MonitorAssistSelection.cleanPinCases,
+            cleanPinCases: MonitorAssistSelection.cleanPinCases, teleprompter: teleprompter,
             onToggle: { tool, enabled in
                 guard tool == .falseColor, enabled, let state else { return }
                 PocketFalseColorMap.warm(
@@ -62,7 +62,6 @@ enum OperatorPrefs {
     static let display = MonitorDisplayPreferences(
         storage: .standard,
         keys: .init(live: "OpenPocketCine.DispChrome.Live", clean: "OpenPocketCine.DispChrome.Clean"))
-    private static let cleanPinsKey = "OpenPocketCine.CleanViewPins.v1"
 
     static var shareThisFeed: Bool {
         get { sharing.shareThisFeed }
@@ -201,22 +200,6 @@ enum OperatorPrefs {
     static var nativeISOHopEnabled: Bool {
         get { capture.nativeISOHop }
         set { capture.nativeISOHop = newValue }
-    }
-
-    /// Absent key = never pinned, so the stock set. Stored empty = operator cleared every pin.
-    static var cleanViewPinnedTools: Set<MonitorAssistSelection> {
-        get {
-            guard let raw = UserDefaults.standard.array(forKey: cleanPinsKey) as? [String] else {
-                return LiveAssistState.cleanViewDefaultPinnedTools
-            }
-            let allowed = Set(MonitorAssistSelection.cleanPinCases)
-            return Set(raw.compactMap(MonitorAssistSelection.init(rawValue:))).intersection(allowed)
-        }
-        set {
-            let ordered = MonitorAssistSelection.cleanPinCases.filter { newValue.contains($0) }.map(
-                \.rawValue)
-            UserDefaults.standard.set(ordered, forKey: cleanPinsKey)
-        }
     }
 
     /// The shared assist state already loaded the snapshot, clean pins and playback tools.
