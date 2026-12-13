@@ -6,6 +6,51 @@ tilt on a fixed camera body. Roll and translation are outside the path.
 When saved points have different zoom amounts, the take also transitions through
 those amounts. Programs with the same zoom at every point leave zoom untouched.
 
+## Phone Control and recorded moves
+
+[Freehand replay](https://github.com/erik-sutton95/OpenPocketCine/discussions/425)
+and [phone steering](https://github.com/erik-sutton95/OpenPocketCine/discussions/358)
+share a calibrated stream of targets. The crosshair menu offers Phone Control
+for live steering. Record Move starts sampling at the current frame without
+resetting the grip or target. Motion Control opens the waypoint editor, where
+Recorded Move offers capture and playback without starting phone steering.
+Phone pan uses the stick's selfie and preview mirror direction. A change to
+that direction stops steering. Recorded poses remain in the camera frame.
+Recenter sets the current grip as neutral and slews to the center of the
+current facing while retaining phone control. The joystick's double-tap action
+takes over from the phone and uses the configured Recenter or Level command.
+Keep the body on the same support for playback.
+
+Use Follow or Tilt Locked for absolute targets. On the compact 49-byte
+attitude layout the camera does not report its mode. Set it in the app and
+avoid changing it on the camera while operating.
+
+The phone stores one local take per camera. It samples reported pan, tilt and
+available zoom for up to 120 seconds. It sends bounded targets on the reachable
+arc, with a 45°/s ceiling or the camera's lower declared limit. Native pitch is
+derived from current feedback and kept continuous across the pitch wrap.
+Zoom interpolates between lens reports, independent of the faster angle
+updates. A move without lens changes leaves zoom alone.
+A changing lens requires a compatible mode and fresh zoom feedback throughout.
+No command starts or stops video recording.
+
+Play and the one-shot gamepad right-stick click (R3) share the selected delay.
+A remote delay starts on the press. The clock for the recorded move starts
+after the return to its first pose. If the camera is facing the other way,
+a single verified turn restores the saved facing before the approach. A camera
+that has already received a turn can finish that turn after Stop, but the
+app cancels the rest of the move. A second press on a remote take stops it.
+Losing feedback, manual takeover or a session change retires playback. No
+automatic resume. Camera lag, sampling and motor response limit precision.
+
+The basic workflow was tested on an iPhone 17 Pro Max and a Pixel 7a.
+Further checks remain on both platforms. On a tripod, compare a pan,
+hold, reversal and zoom to the original. Check portrait and landscape signs,
+start and end framing, manual takeover, R3 press and hold, delay cancellation,
+backgrounding, disconnect and reconnect. Verify with REC both on and off and
+repeat in D-Log2 with a pan-only take. Confirm an interrupted teach preserves
+the previous save after relaunch.
+
 ## Timing contract
 
 Save A/B and optional C, then choose each leg's duration. No operator rate

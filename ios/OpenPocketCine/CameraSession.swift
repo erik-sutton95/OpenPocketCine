@@ -32,6 +32,7 @@ final class CameraSession {
     var phase: ConnectionPhase = .idle {
         didSet {
             if oldValue != phase {
+                teachRepeat.cancel()
                 onChromePublished?()
                 controlSeam?.sessionDidChange()
                 connectPhaseChanged()
@@ -188,6 +189,9 @@ final class CameraSession {
 
     @ObservationIgnored private let ble = DjiAppleBluetoothLink(host: .pocket)
     @ObservationIgnored var datalink: DjiAppleDatalink? {
+        willSet {
+            if newValue !== datalink { teachRepeat.cancel() }
+        }
         didSet {
             if oldValue !== datalink {
                 controlExchange.endpoint = .init(bluetooth: ble, datalink: datalink)
@@ -320,6 +324,7 @@ final class CameraSession {
     var gimbalRamp: GimbalRamp = OperatorPrefs.gimbalRamp
     var gimbalDoubleTap: GimbalDoubleTap = OperatorPrefs.gimbalDoubleTap
     var gimbalProgram = GimbalProgram()
+    let teachRepeat = TeachRepeatController(storage: .standard, keyPrefix: "TeachRepeat.move.v1.")
     var gimbalMoveRunning = false
     var gimbalMovePaused = false
     var gimbalMoveCanPause = false
@@ -1274,6 +1279,7 @@ final class CameraSession {
                         self.withMutation(keyPath: \.zoomOptimistic) {}
                     }
                 case .cancelProgrammedMove:
+                    self.teachRepeat.manualZoom()
                     if self.gimbalMoveRunning { self.gimbal.cancelProgrammedMove() }
                 case .chipRequested(let from, let to):
                     ControlLiveLog.line(
@@ -2658,7 +2664,7 @@ final class CameraSession {
         )
     }
 
-    private var isTrackingActive: Bool { subjectTracking.snapshot.active }
+    var isTrackingActive: Bool { subjectTracking.snapshot.active }
 
     private func adoptCameraFocus(x: Double, y: Double, fromTrackingBox: Bool) {
         guard
@@ -4984,6 +4990,8 @@ final class CameraSession {
 }
 
 extension CameraSession: DjiAppleGimbalHost {
+    var phoneSteeringOrTeaching: Bool { teachRepeat.steering || teachRepeat.teaching }
+    func cancelTeachRepeat() { teachRepeat.cancel() }
     var gimbalLink: (any DjiAppleGimbalLink)? { datalink }
     var isLivePhase: Bool { phase == .live }
     var cameraModel: CameraModel? { connectedCamera?.model }

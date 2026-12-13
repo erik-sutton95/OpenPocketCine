@@ -510,6 +510,53 @@ displayed numbers or whole zoom stops. In landscape the larger zoom disc sits on
 edge and covers the controls beneath it until closed. In portrait it sits on the
 bottom screen edge.
 
+**Phone Control (experimental)** lets you pan and tilt directly from Live View.
+
+1. Mount the camera on a tripod. Select **Follow** or **Tilt Locked** and
+   turn off subject tracking. Hold your phone steady with
+   its screen facing you. Tap the **crosshair above the joystick → Phone Control**.
+   Turn your phone to pan and tip it to tilt. **Stop** ends steering.
+   At **Tilt limit** or **Pan limit**, reverse the phone to move back.
+   You can still steer the other axis. Steering alone has no recording
+   timer and does not start camera REC.
+2. To save the move, tap **Record Move** when you reach the starting frame.
+   Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
+   control when the display says **Move + zoom**. **Recenter** aims at the center
+   of the current facing and makes your current grip neutral. To leave
+   Phone Control and use the camera's own recenter, double-tap the joystick
+   with **Double-tap** set to **Recenter**.
+3. Hold the final framing briefly so the camera can report the last zoom
+   setting. Tap **Stop & Save** to replace this camera's move on the phone.
+   **Cancel** keeps the previous move. At 120 seconds steering stops and
+   the app waits for you to save or cancel.
+4. Put the phone down with the app open. Start video REC separately if you
+   want footage. Choose **Now** or a delay of 3, 5, 10 or 20 seconds and
+   tap **Play Move**. For a remote start, pair a gamepad and choose **Arm R3**.
+   Step into the scene and click the right stick. The delay starts on that
+   click. The camera returns to the first framing before the timed move.
+5. Stop on screen, click R3 again during a remote take, or take over with
+   the joystick. Check the framing before another take. Video REC stays
+   under your control.
+
+To open a saved move later, tap **crosshair → Motion Control → Recorded Move**.
+If subject tracking is active, tap **Stop Tracking** first. After the trigger
+and any delay, the camera turns back to the saved facing, settles, then
+returns to the starting frame. A turn in progress can finish even if you
+stop the move. Pan follows the same selfie and Mirror settings as the joystick. If that
+direction changes while steering, start Phone Control again to set neutral.
+When the phone points straight up or down, pan holds until the phone can
+measure direction again. Tilt remains active.
+
+To film a saved move, start camera **REC** separately, then tap **Play Move**.
+The REC prompt keeps the saved move and selected delay visible when you return.
+If it opens while you're capturing a path, steering stops. Choose **Save**
+to keep a valid take or **Cancel** to keep your previous move.
+
+The phone saves the camera's reported positions and timing. Keep the camera
+base still and the phone awake and connected. Timing and framing can vary.
+A move with changing zoom needs current lens feedback and a compatible
+format. D-Log2 supports pan and tilt only.
+
 The joystick remains usable while the Motion Control editor is open, so you can
 position the camera before saving a point. Other outside taps minimize the editor.
 Motion Control durations use half-second dials up to 120 seconds. Swipe left
