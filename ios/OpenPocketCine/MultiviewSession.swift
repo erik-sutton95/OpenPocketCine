@@ -579,7 +579,7 @@ extension MultiviewSession: MultiviewHost {
     func openLiveView(slot: Int) -> Bool {
         let tile = tiles[slot]
         guard let camera = tile.camera else { return false }
-        let model = AppModel(session: CameraSession(borrowing: tile.decoder))
+        let model = AppModel(session: CameraSession(borrowing: tile.decoder), teleprompter: appModel?.teleprompter)
         model.session.updateMultiview(
             camera: camera, driver: tile.driver, status: tile.latestSettings)
         model.session.adoptMultiviewPose(tile.pose)

@@ -4,11 +4,13 @@ import android.content.Context
 import com.opencapture.openpocketcine.OperatorPrefs
 import com.opencapture.opencine.appkit.MonitorInspectorScopeDemand
 import com.opencapture.opencine.appkit.MonitorAssistState
+import com.opencapture.opencine.appkit.MonitorTeleprompterModel
 
 
-fun createLiveAssistState(context: Context): MonitorAssistState {
+fun createLiveAssistState(context: Context, teleprompter: MonitorTeleprompterModel): MonitorAssistState {
     val app = context.applicationContext
     return MonitorAssistState(
+        teleprompter = teleprompter,
         encoded = OperatorPrefs.assistEncoded(app),
         pinnedNames = OperatorPrefs.cleanViewPinnedTools(app),
         onPersist = { OperatorPrefs.setAssistEncoded(app, it) },

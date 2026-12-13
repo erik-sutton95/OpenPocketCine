@@ -54,7 +54,8 @@ final class AppModel {
 
     /// `connects`: the cameras and pair pages discover and connect through this model (the app's
     /// one root model). A Multiview tile's live or settings model, previews and tests never do.
-    init(session: CameraSession? = nil, connects: Bool = false) {
+    init(session: CameraSession? = nil, connects: Bool = false,
+        teleprompter: MonitorTeleprompterModel? = nil) {
         #if targetEnvironment(simulator)
             if session == nil, MonitorUIReview.isActive { MonitorUIReview.resetMediaFavorites() }
         #endif
@@ -66,6 +67,7 @@ final class AppModel {
         #if targetEnvironment(simulator)
             if MonitorUIReview.isActive { (port, defaults) = MonitorUIReview.cameras() }
         #endif
+        teleprompterDefaults = defaults
         let integration = DJIIntegration(port: port)
         self.integration = integration
         cameras = CamerasModel(
@@ -95,6 +97,7 @@ final class AppModel {
         #endif
         cameraPresets = CameraSettingsPresetsModel(store: CameraSettingsPresetStore(storage: defaults), shell: shell)
         voiceControl = MonitorVoiceControl(preferences: MonitorVoicePreferences(storage: defaults))
+        if let teleprompter { self.teleprompter = teleprompter }
         // The save rules a DJI record follows: another camera's network is never saved with
         // this one, and a setup that moves the camera is remembered before it moves it.
         integration.savedCameras = { [weak self] in self?.cameras.saved ?? [] }
@@ -217,7 +220,7 @@ final class AppModel {
     var showsLaunchSplash = true
     /// Long-press on the tap-focus box locks it: feed taps no longer move focus.
     var focusBoxLocked = false
-    var assist = LiveAssistState()
+    @ObservationIgnored private(set) lazy var assist = LiveAssistState(teleprompter: teleprompter)
     /// Decoded-frame scopes. Filled by `HevcDecoder.handleDecodedFrame` — not camera DUML.
     var frameSamples = LiveFrameSampleBus()
     @ObservationIgnored var inspectorPreview = MonitorInspectorImageRenderer()
@@ -367,6 +370,17 @@ final class AppModel {
             deadzone: GimbalStick.deadzoneFromPercent(virtualJoystickDeadzonePercent),
             curve: virtualJoystickResponseCurve)
     }
+    /// Shared script and reader state retained across Settings and the live monitor.
+    private let teleprompterDefaults: UserDefaults
+    @ObservationIgnored private(set) lazy var teleprompter = MonitorTeleprompterModel(
+        defaults: teleprompterDefaults, keyPrefix: "OpenPocketCine.teleprompter.",
+        scriptFile: (teleprompterDefaults === UserDefaults.standard ? URL.applicationSupportDirectory : .temporaryDirectory)
+            .appendingPathComponent("Teleprompter/script.json"),
+        requiresInternetConsent: { [weak self] in self?.isOnCameraAccessPoint == true },
+        loadLink: { [weak self] url in
+            guard let self else { throw CancellationError() }
+            return try await MonitorTeleprompterLoader.remote(url, hop: self.internetHop, route: self.hopRoute)
+        })
     @ObservationIgnored lazy var operatorSession = MonitorOperatorSessionModel(
         shell: shell, assist: assist, display: OperatorPrefs.display)
     var dispLive: MonitorDisplayChrome {
@@ -1040,7 +1054,8 @@ struct AppRoot: View {
         .monitorScreenWake(enabled: model.keepScreenAwake || model.liveStream?.isRunning == true)
         .liveStreamLifecycle(model.liveStream)
         .monitorRemoteShutter(enabled: model.remoteShutterEnabled,
-            liveViewFront: model.remoteShutterLiveViewFront, subsystem: "OpenPocketCine") { model.remoteShutterRecord() }
+            liveViewFront: model.remoteShutterLiveViewFront, subsystem: "OpenPocketCine",
+            voice: model.voiceControl) { model.remoteShutterRecord() }
         .onChange(of: model.gimbalAnalogHeld) { _, held in
             if held { model.relayHost.reclaimControl() }
         }

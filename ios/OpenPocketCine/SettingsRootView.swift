@@ -31,17 +31,41 @@ struct SettingsRootView: View {
             configuration: configuration.withCameraPresets(model.cameraPresets)
                 .withVoiceControl(MonitorVoiceControl.supported ? model.voiceControl.preferences : nil)
                 .withLiveStream(model.liveStream))
+        .allowsHitTesting(!model.assist.teleprompterSettingsPresented)
+        .accessibilityHidden(model.assist.teleprompterSettingsPresented)
+        .overlay {
+            // Keep the live picture's UIKit host in the window while the operator imports a script.
+            if model.assist.teleprompterSettingsPresented, let reader = model.assist.teleprompter {
+                MonitorTeleprompterScreen(model: reader,
+                    onClose: { model.assist.teleprompterSettingsPresented = false },
+                    onUseScript: model.isLive ? {
+                        model.assist.teleprompterEnabled = true
+                        model.assist.persist()
+                        model.assist.teleprompterSettingsPresented = false
+                        closeSettings()
+                    } : nil)
+            }
+        }
+        .onDisappear {
+            // The flag lives on the assist model, so Settings closing from outside (the session
+            // ending, starting to watch) must clear it, or the next Settings opens on the manager.
+            guard model.assist.teleprompterSettingsPresented else { return }
+            model.assist.teleprompter?.cancelImport()
+            model.assist.teleprompterSettingsPresented = false
+        }
+    }
+
+    private func closeSettings() {
+        model.settingsAccount.retire()
+        model.settingsSupport.retire()
+        if let onClose { onClose() } else { model.shell.dismissCover() }
     }
 
     private var configuration: MonitorOperatorSettingsConfiguration<MonitorLUTLooks> {
         let transfer = model.monitorTransfer ?? model.monitorColorMode.map(MonitorTransfer.init) ?? .rec709
         return .init(safeArea: safeArea, phase: model.session.phase.label, isLive: model.isLive,
             sharingSubtitle: MonitorSettingsCopy.sharingSubtitle(app: "OpenPocketCine"),
-            close: {
-                model.settingsAccount.retire()
-                model.settingsSupport.retire()
-                if let onClose { onClose() } else { model.shell.dismissCover() }
-            },
+            close: closeSettings,
             disconnect: {
                 model.settingsAccount.retire()
                 model.settingsSupport.retire()
