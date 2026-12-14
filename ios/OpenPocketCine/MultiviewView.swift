@@ -138,15 +138,34 @@ extension MultiviewSession: MultiviewScreenHost {
         }
     }
 
-    @ViewBuilder func liveView(slot: Int, exit: @escaping () -> Void) -> some View {
-        if let model = tiles[slot].liveModel {
-            LiveViewScreen().environment(model)
-                .onAppear {
-                    model.multiviewExit = {
-                        model.shell.close()
-                        exit()
+    func liveView(slot: Int, exit: @escaping () -> Void) -> some View {
+        let tile = tiles[slot]
+        // This full-screen presentation has its own monitor and cover state. Keep the
+        // borrowed feed mounted while Settings or Media owns input and accessibility.
+        return ZStack {
+            if let model = tile.liveModel {
+                ZStack {
+                    LiveViewScreen()
+                        .monitorPresentationVisibility(model.shell.cover == nil)
+                        .accessibilityHidden(model.shell.cover != nil)
+                    if let cover = model.shell.cover {
+                        ShellCoverPage(cover: cover)
                     }
                 }
+                .environment(model)
+                .onChange(of: model.shell.cover) { old, next in
+                    if old == .media, next != .media { model.session.endMediaBrowse() }
+                }
+                .onAppear {
+                    model.multiviewExit = { [weak model] in model?.shell.close() }
+                }
+            }
+        }
+        .observeMonitorWindowGeometry()
+        .statusBarHidden(true)
+        // Both the grid button and a disconnect from Settings return the loan.
+        .onChange(of: tile.liveModel == nil, initial: true) { _, released in
+            if released { exit() }
         }
     }
 
