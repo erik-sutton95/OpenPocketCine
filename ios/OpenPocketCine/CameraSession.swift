@@ -79,6 +79,7 @@ final class CameraSession {
     /// The app's saved cameras (the shared document): Wi-Fi credentials, the other-camera SSID
     /// guard and the station role a setup may have left.
     @ObservationIgnored var savedCameras: () -> [SavedCamera] = { [] }
+    @ObservationIgnored var multiviewStage: () -> MultiviewStageJournal.Stage? = { MultiviewStageStore.load() }
     /// Asks the operator to turn Personal Hotspot on before a hotspot connect; `false` cancels.
     @ObservationIgnored var confirmHotspot: ((String) async -> Bool)?
     /// Why the last connect failed, for the port's typed failure.
@@ -996,6 +997,14 @@ final class CameraSession {
 
     // ---- the flow --------------------------------------------------------------------------------
 
+    /// Multiview can leave a camera on the LAN without changing its saved single-camera route.
+    /// Follow the same cleanup rules as MultiviewCoordinator.restoreStage, scoped to this body.
+    private func multiviewNeedsAccessPoint(_ id: UUID) -> Bool {
+        guard !isReconnecting, let stage = multiviewStage() else { return false }
+        if stage.pendingReset?.contains(where: { $0.id == id }) == true { return true }
+        return stage.returnedToCameraWiFi != true && stage.cameras.contains { $0.id == id }
+    }
+
     private func makeConnectionRun() -> DjiAppleConnectionRun {
         DjiAppleConnectionRun(transport: connectionTransport, exchange: controlExchange,
             heartbeat: sessionHeartbeat, credentials: .init(
@@ -1006,7 +1015,9 @@ final class CameraSession {
                         : route == .infrastructureNetwork ? .wifi : .cameraWiFi
                     let networkSSID = setup.movesCamera ? self.stationNetwork ?? saved?.ssid(for: setup) : nil
                     let network = networkSSID.flatMap { self.connectionRunStationNetwork(ssid: $0) }
-                    return .init(isSaved: saved != nil, mayBeInStationRole: saved?.mayBeInStationRole == true,
+                    let restore = saved?.mayBeInStationRole == true
+                        || (!setup.movesCamera && self.multiviewNeedsAccessPoint(camera.id))
+                    return .init(isSaved: saved != nil, mayBeInStationRole: restore,
                         station: network.map { .init(ssid: $0.ssid, password: $0.password) })
                 }, resolveWiFi: { [weak self] target in
                     guard let self, let camera = self.connectionCamera(target) else { return .init() }
