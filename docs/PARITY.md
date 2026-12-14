@@ -109,6 +109,10 @@ Physical Multiview remains untested for this change on both platforms.
 
 ### Shared Multiview screen (Plan 4)
 
+On iOS and iPadOS, a tile's full-screen Live View hosts its own Settings and Media pages,
+hides the system status bar and returns to the grid when the tile releases the monitor.
+This fixes SwiftUI presentation only. Android navigation and camera ownership are unchanged.
+
 Both shells now render OpenCine's shared `MultiviewScreen`: the stage, the Add camera list, the
 network wizard, the camera settings popup, borrowed Live View and the close and cleanup prompts.
 `MultiviewSession` is its `MultiviewScreenHost` on each platform and keeps only what Pocket has:
