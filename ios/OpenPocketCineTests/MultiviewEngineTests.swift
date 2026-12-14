@@ -202,6 +202,31 @@ import OpenCineDJIApple
         XCTAssertEqual(b.recordingActive, true)
     }
 
+    func testTimeLapseStopMatchesTheShutterReply() async throws {
+        let session = linked(MultiviewUIReview.makeSession(count: 2))
+        let tile = session.tiles[1]
+        tile.settings.shootingMode = Int(ShootingMode.timeLapse.rawValue)
+        tile.recordingObservation = (true, Date())
+        let clock = ManualHostClock()
+        tile.controlPort.clock = clock.clock
+        tile.controlPort.transmit = { _, frame in
+            XCTAssertEqual(frame.cmdId, 1)
+            return 7
+        }
+        let plan = session.recordPlan(for: tile)
+        XCTAssertEqual(plan.direction, .stop)
+        let run = Task { await session.record(plan, together: false) }
+        _ = await HostedCondition.wait { clock.pendingSleeps == 1 }
+        tile.responses[7] = Duml.Frame(
+            sender: 0, receiver: 0, seq: 7, flags: 0x80, cmdSet: 2, cmdId: 1, payload: [1])
+        clock.advance(by: .milliseconds(100))
+        _ = await HostedCondition.wait { !tile.recordingBusy || clock.pendingSleeps == 1 }
+        XCTAssertFalse(tile.recordingBusy, "A refusal should not consume the full timeout")
+        clock.advance(by: .seconds(8))
+        await run.value
+        XCTAssertEqual(tile.recordingNote, "Recording command rejected · check camera")
+    }
+
     func testSingleCameraRefusalIsReportedOnItsTileOnly() async throws {
         let session = linked(MultiviewUIReview.makeSession(count: 2))
         let tile = session.tiles[1]

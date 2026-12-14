@@ -45,7 +45,10 @@ final class MultiviewSession {
             didSet {
                 liveModel?.session.datalink = nil
                 retireControls()
-                if driver !== oldValue { control.linkDidChange() }
+                if driver !== oldValue {
+                    recordingBusy = false
+                    control.linkDidChange()
+                }
             }
         }
         var connecting: Bool {
