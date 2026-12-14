@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- iOS Simplified Chinese translations for pairing, settings, permissions, media and monitoring.
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed

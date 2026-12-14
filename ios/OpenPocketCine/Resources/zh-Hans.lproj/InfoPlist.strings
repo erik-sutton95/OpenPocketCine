@@ -1,0 +1,7 @@
+"NSBluetoothAlwaysUsageDescription" = "OpenPocketCine 使用蓝牙查找并配对 DJI Osmo Pocket 相机，并切换到 Wi-Fi。";
+"NSCameraUsageDescription" = "OpenPocketCine 不会使用此设备的摄像头。画面由 DJI 相机通过 Wi-Fi 传输。";
+"NSMotionUsageDescription" = "OpenPocketCine 使用耳机的动作传感器来控制云台方向。";
+"NSMicrophoneUsageDescription" = "直播时，OpenPocketCine 会用麦克风收音。";
+"NSLocationWhenInUseUsageDescription" = "添加相机连接方式时，OpenPocketCine 需要位置权限才能显示本机当前连接的 Wi-Fi 名称。我们不会保存或分享你的位置信息。";
+"NSLocalNetworkUsageDescription" = "OpenPocketCine 通过本地 Wi-Fi 连接相机以接收视频并进行控制，也可以与附近运行 OpenPocketCine 的设备共享实时画面。";
+"NSPhotoLibraryAddUsageDescription" = "OpenPocketCine 会将你选择的片段保存到照片图库。";

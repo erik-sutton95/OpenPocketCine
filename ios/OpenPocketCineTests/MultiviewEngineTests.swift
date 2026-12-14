@@ -137,7 +137,10 @@ import OpenCineDJIApple
             [Exclusion(entry: blocked.entryID, reason: .rejected(.recordingStateUnknown))])
         let context = MultiviewRecordContext(session: session)
         XCTAssertFalse(context.canConfirm)
-        XCTAssertEqual(context.refusal, "Waiting for a camera's record state.")
+        // The sibling package may still be pinned to an English-only catalog.
+        let hasChineseCopy = MultiviewCopy.connectingPreview == "正在连接标准预览…"
+        XCTAssertEqual(
+            context.refusal, hasChineseCopy ? "正在等待相机确认录制状态。" : "Waiting for a camera's record state.")
         XCTAssertFalse(session.canRecordTogether)
 
         let subset = RecordPlan.make(

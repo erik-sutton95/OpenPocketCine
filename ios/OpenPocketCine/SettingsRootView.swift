@@ -13,9 +13,9 @@ import OpenCineFrameIOApple
 /// Operator-facing Settings help. Never name a sister app or another camera brand.
 enum SettingsHelpCopy {
     static let currentTransport =
-        "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build."
+        String(localized: "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build.")
     static let themeHelp =
-        "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set."
+        String(localized: "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set.")
 }
 
 
@@ -79,7 +79,7 @@ struct SettingsRootView: View {
                 keepAwake: .init(value: Bindable(model).keepScreenAwake, help: MonitorSettingsCopy.keepScreenAwake),
                 input: .init(remoteShutter: .volumeButtons(enabled: Bindable(model).remoteShutterEnabled)),
                 motion: motion),
-            display: .init(hdr: .init(value: Bindable(model).hdrDisplay, help: MonitorSettingsCopy.hdrPanel(cameraMode: "HDR/HLG color mode")),
+            display: .init(hdr: .init(value: Bindable(model).hdrDisplay, help: MonitorSettingsCopy.hdrPanel(cameraMode: String(localized: "HDR/HLG color mode"))),
                 sections: availableDisplay),
             cache: .init(source: cache,
                 cacheOriginals: .init(value: Bindable(model).cacheFullResolution, help: MonitorSettingsCopy.cacheFullResolution),
@@ -100,13 +100,13 @@ struct SettingsRootView: View {
     private var link: MonitorSettingsLinkSource {
         .init(transport: model.isLive ? "BLE + Wi-Fi active" : "Not connected",
             transportHelp: SettingsHelpCopy.currentTransport, phase: model.session.phase.label,
-            phaseHelp: "Where the BLE → Wi-Fi → datalink handshake is right now.", network: model.session.joinedSSID.flatMap { $0.isEmpty ? nil : $0 },
+            phaseHelp: String(localized: "Where the BLE → Wi-Fi → datalink handshake is right now."), network: model.session.joinedSSID.flatMap { $0.isEmpty ? nil : $0 },
             networkHelp: "SSID joined for this session. The password stays in the iOS Keychain on this phone.",
             signalBars: model.session.liveSignalBars, saved: model.savedCameras.map { camera in
                 let network = camera.lastSSID
                 return .init(id: camera.id, name: camera.displayName,
                     detail: camera.modelName + (network.map { " · \($0)" } ?? ""), network: network)
-            }, savedHelp: "Pair from the home list. Settings does not start a new pair; that stays on Your cameras.",
+            }, savedHelp: String(localized: "Pair from the home list. Settings does not start a new pair; that stays on Your cameras."),
             processing: .init(upscaler: Binding(get: { FeedUpscaleSwitch.shared.upscaler },
                 set: { FeedUpscaleSwitch.shared.upscaler = $0 })))
     }
