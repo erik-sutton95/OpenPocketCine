@@ -77,12 +77,21 @@ import OpenCineDJIApple
     /// the adapter has already abandoned the request as outcome unknown.
     func setRecording(_ start: Bool, onStage: (@MainActor (ControlWireEvent) -> Void)?) {
         guard let tile, let driver = tile.driver, tile.controlHost != nil, !tile.recordingBusy,
-            let seq = transmit(driver, start ? Commands.recordStart() : Commands.recordStop())
+            currentShootingMode?.isPhoto != true
         else {
             onStage?(.notSent)
             return
         }
+        // Keep group recording on the same mode-aware wire path as the single-camera record
+        // button. Pocket 3 TimeLapse uses 0x02/0x01 for both start and stop; the generic record
+        // opcode is rejected when that mode is active.
+        let frame = CaptureCommand.frame(
+            mode: currentShootingMode, model: tile.camera?.model, isRecording: !start)
         let sent = Date()
+        guard let seq = transmit(driver, frame) else {
+            onStage?(.notSent)
+            return
+        }
         let clock = clock
         let window = confirmationWindow
         tile.recordingBusy = true
@@ -93,12 +102,14 @@ import OpenCineDJIApple
                 start: start, sentAt: sent, window: window, clock: clock,
                 current: { tile?.driver === driver },
                 reply: {
-                    guard let reply = tile?.responses[seq], reply.cmdSet == 2, reply.cmdId == 2
+                    guard let reply = tile?.responses[seq], reply.cmdSet == frame.cmdSet,
+                        reply.cmdId == frame.cmdId
                     else { return nil }
                     return reply.payload == [0]
                 },
                 report: { tile?.recordReport },
                 acknowledged: { onStage?(.acknowledged) })
+            guard tile?.driver === driver else { return }
             tile?.recordingBusy = false
             switch outcome {
             case .confirmed:
