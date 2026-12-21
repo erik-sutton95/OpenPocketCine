@@ -22,9 +22,11 @@ and ~0.8 s before credential reads; **Live-tested**).
 The Do-It-All Handle Wi-Fi module also responds on receiver **`0x1B`** for
 specific commands (**Captured, Live-tested**):
 
-- **BLE `07/39 [00]` (Wi-Fi role GET):** Receiver `0x1B` replies with a single
-  byte `00` (unlike Pocket 3's 2-byte `00 00` / `00 01`); receiver `0x07` over
-  BLE and receiver `0x1B` over UDP 9004 did not reply.
+- **BLE `07/39 [00]` and `07/48 [00|01]` (Wi-Fi role GET/SET):** Receiver
+  `0x1B` replies with a single byte `00` (`flags = 0xC0`) to `07/39 [00]`,
+  `07/48 [00]`, and `07/48 [01]`, and `07/39 [00]` still returned `00` after
+  `07/48 [01]` (unlike Pocket 3's 2-byte `00 00` / `00 01` role reply).
+  Receiver `0x07` over BLE and receiver `0x1B` over UDP 9004 did not reply.
 - **UDP 9004 `00/01` (version GET):** Receiver `0x1B` returns
   `ion,wms211,-0.00.29.94,202`. Receiver `0x08` does not reply.
 - **UDP 9004 `07/07` and TCP 6001 `07/45`:** Both address `0x1B`.
@@ -33,15 +35,17 @@ Once credentials arrive, join the camera's WPA2-PSK SoftAP (`192.168.2.1`).
 
 ## Battery telemetry (`05/06`)
 
-Pocket 2 pushes battery state via **`05/06`** rather than `0D/02`, both over
-BLE notifications and over UDP 9004 (**Captured, Status, Live-tested**):
+Pocket 2 pushes 40-byte battery state via **`05/06`** (from sender `0x04`)
+rather than `0D/02`, both over BLE notifications and over UDP 9004
+(**Captured, Status, Live-tested**):
 
 | Offset | Type | Field | Notes |
 | --- | --- | --- | --- |
-| `12..13` | `u16-LE` | Voltage | Millivolts (e.g., `7718`–`8317` mV observed) |
-| `14..15` | `i16-LE` | Current | Milliamps |
-| `23..24` | `i16-LE` | Temperature | Tenths of °C (e.g., `470` = 47.0 °C) |
-| `25` | `u8` | Charge percent | `0`–`100` |
+| `0` | `u8` | Charge percent | `0`–`100` (mirrored at offset `3`) |
+| `1..2` | `u16-LE` | Voltage | Millivolts (`7672`–`8591` mV observed) |
+| `5..6` | `i16-LE` | Charging current | Milliamps (`0` on battery; `+740` to `+1171` mA while powered over USB-C, including at 100% full) |
+| `32` | `u8` | Temperature | Whole °C (`37`–`55` °C observed) |
+| `39` | `u8` | Active-charging flag | `0x01` while actively charging below 100% (`90`–`95`% observed); `0x00` on battery or at 100% / 99% cutoff |
 
 ## UDP 9004 datalink and live-view trigger
 

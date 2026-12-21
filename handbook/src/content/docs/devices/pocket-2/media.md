@@ -53,8 +53,26 @@ time) so concurrent thumbnail, preview, and download requests do not interleave.
 
 Request a listing page over UDP 9004 with the same 42-byte `00/26`
 `list_payload` used on newer models (`4a 00 2a 10 <counter u32-LE> 00 00
-<cursor u32-LE> <page u16-LE> 0d 01 00 ff×8 00 01 00×6 00 00 00`, cursor
-`0x00000001`, page size `0x2D`) (**Captured, Accepted, Live-tested**).
+<cursor u32-LE> <page u16-LE> 0d 01 00 ff×8 00 01 00×6 00 00 00`, initial
+cursor `0x00000001`, page size `0x2D`) (**Captured, Accepted, Live-tested**).
+
+### Multi-page pagination (handle-based cursor)
+
+Unlike Nano and Pocket 3 (which advance a 1-based ordinal cursor by page count
+with a 1-entry overlap), Pocket 2 paginates by **file handle**
+(**Accepted, Live-tested**):
+
+- Request page 1 with `cursor = 0x00000001` (newest files first).
+- Request each subsequent page with `cursor = last_returned_handle` (for
+  example, `0x0064000D` after page 1 returns `0x00640039`..`0x0064000D`). The
+  camera returns the next `page` older entries **strictly after** that handle
+  with **zero overlap**.
+- Passing a 1-based ordinal cursor (`0x00000004`, `0x00000003`, `0x00000037`)
+  returns no manifest chunks on Pocket 2.
+- Passing the oldest handle on the card (`0x00640001`) returns a single 8-byte
+  final `0x01` chunk with `count = 0` and `total_len = 8` (`00 00 00 00 08 00
+  00 00`, `last = true`). Live-verified across a 57-file microSD library in 3
+  pages (`45` + `12` + `0` entries, 57 unique handles, 0 duplicates).
 
 The manifest arrives on TCP 6001 as `00/27` sub-type **`0x01`** chunks (same
 10-byte `4a <type> <wlen u16-LE> <counter u16-LE> <seq u16-LE> 00 00`
