@@ -10,7 +10,11 @@ Read the overview for hardware scope and evidence levels.
 
 The Do-It-All Handle advertises DJI manufacturer data under company ID `0x08AA`
 with model ID **`0x0087`** (little-endian `87 00`) and a BLE local name of the
-form `DJIPocket-XXXXXX` (**Live-tested**).
+form `DJIPocket-XXXXXX` (**Live-tested**). When the Pocket 2 body is powered
+off, the Do-It-All Handle powers its BLE radio down completely (zero BLE
+advertisements over a 12 s passive scan): unlike Pocket 3 and Osmo Nano, Pocket
+2 does not advertise a `state = 03` sleep beacon and cannot be woken remotely
+from power-off over BLE (**Live-tested**).
 
 GATT uses the same `FFF4` / `FFF5` characteristics, `00/2B` session wake,
 `53/10` camera wake, and receiver **`0x07`** for pairing (`07/45`) and SoftAP
@@ -22,11 +26,20 @@ and ~0.8 s before credential reads; **Live-tested**).
 The Do-It-All Handle Wi-Fi module also responds on receiver **`0x1B`** for
 specific commands (**Captured, Live-tested**):
 
-- **BLE `07/39 [00]` and `07/48 [00|01]` (Wi-Fi role GET/SET):** Receiver
-  `0x1B` replies with a single byte `00` (`flags = 0xC0`) to `07/39 [00]`,
-  `07/48 [00]`, and `07/48 [01]`, and `07/39 [00]` still returned `00` after
-  `07/48 [01]` (unlike Pocket 3's 2-byte `00 00` / `00 01` role reply).
-  Receiver `0x07` over BLE and receiver `0x1B` over UDP 9004 did not reply.
+- **BLE `07/39 [00]`, `07/48 [00|01]`, and `07/47` (station mode / shared
+  Wi-Fi):** Receiver `0x07` does not reply to `07/39`, `07/48`, or `07/47`.
+  Receiver `0x1B` implements full station mode (**Accepted, Live-tested**):
+  - `07/48 [01]` switches to station mode (`00`, `flags = 0xC0`, ~0.5 s);
+    `07/39 [00]` continues replying 1-byte `00` in both AP and station modes
+    (unlike Pocket 3's 2-byte `00 00` / `00 01` role value).
+  - `07/47 <len><ssid><len><password>` joins an external WPA2 network (`00`,
+    `flags = 0xC0`, ~3.7 s on a reachable hotspot; `FF` after ~16 s when the
+    SSID is not found).
+  - Once joined via DHCP, Pocket 2 exposes **TCP 6001** (not TCP 7001), answers
+    UDP 9004 `07/07` to `0x1B` with its `DJIPocket-XXXXXX` SoftAP identity, and
+    streams 1280×720 H.264 live view over UDP 9004 without switching the host
+    onto the camera SoftAP.
+  - `07/48 [00]` (`00`, ~1.1–1.6 s) restores SoftAP mode cleanly.
 - **UDP 9004 `00/01` (version GET):** Receiver `0x1B` returns
   `ion,wms211,-0.00.29.94,202`. Receiver `0x08` does not reply.
 - **UDP 9004 `07/07` and TCP 6001 `07/45`:** Both address `0x1B`.

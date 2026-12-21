@@ -12,7 +12,7 @@ A matching opcode does not imply matching payloads or receivers on Pocket 2.
 
 | Family | Commands | Pocket 2 evidence |
 | --- | --- | --- |
-| BLE pairing and SoftAP credentials | `07/45`, `07/46`, `07/07`, `07/0E`, `07/39`, `07/48` | [BLE pairing (`0x07`) and `0x1B` role/version probes](../connection/#bluetooth-le-and-do-it-all-handle-pairing); post-subscribe settle delays |
+| BLE pairing, SoftAP and station mode | `07/45`, `07/46`, `07/07`, `07/0E`, `07/39`, `07/48`, `07/47` | [BLE pairing (`0x07`) and `0x1B` station-mode join/discovery](../connection/#bluetooth-le-and-do-it-all-handle-pairing); post-subscribe settle delays; no sleep advert while powered off |
 | Battery telemetry | `05/06` | [Battery push over BLE and UDP](../connection/#battery-telemetry-0506); replaces `0D/02` |
 | UDP 9004 session and live view | `00/00`, `00/2B`, `03/DA`, `02/54`, `07/07` | [UDP 9004 datalink and live-view trigger](../connection/#udp-9004-datalink-and-live-view-trigger); no TCP 7001 poke, no `09/A8` |
 | Shooting mode | `02/6A`, `02/6C`, `02/10`, `02/6E` | [Two-step mode switching and Panorama (`02/6E`)](../modes/#shooting-modes); `02/E1` is not used |
@@ -28,7 +28,7 @@ A matching opcode does not imply matching payloads or receivers on Pocket 2.
 
 | Area | Pocket 2 boundary |
 | --- | --- |
-| Wi-Fi module addressing | BLE pairing (`07/45`) and SoftAP reads (`07/07`, `07/0E`) use standard receiver `0x07` (with short settle delays). Receiver `0x1B` (Do-It-All Handle) is addressed for UDP `07/07` presence, TCP 6001 `07/45` auth, and BLE `07/39 [00]` / `07/48 [00\|01]` (all reply 1-byte `00`; `0x07` does not reply to `07/39` or `07/48`). |
+| Wi-Fi module addressing | BLE pairing (`07/45`) and SoftAP reads (`07/07`, `07/0E`) use standard receiver `0x07` (with short settle delays). Receiver `0x1B` (Do-It-All Handle) is addressed for UDP `07/07` identity/presence, TCP 6001 `07/45` auth, and BLE station mode (`07/39 [00]`, `07/48 [01\|00]`, `07/47` join: 1-byte `00` success / `FF` fail; `0x07` does not reply to `07/39`, `07/48`, or `07/47`). On a shared LAN, discover Pocket 2 on TCP `6001` (not `7001`). |
 | Connection startup | No TCP 7001 poke and no `09/A8` live enable. Link packets (`HANDSHAKE`, `ACK`) use `seq = 0`, `HANDSHAKE` repeats every 0.5 s, and live view is triggered by piggybacking `02→01 00/00 [01 00]` (flags `0x00`) onto `ACK` every 0.5 s. |
 | Video header and audio | Access units above 64 KB use a 24-bit size (`b4 \| b5<<8 \| b7<<16`) with `b6 = 0xFF`. Interleaved AAC audio packets carry the same `00 00 01 FF` marker with `b9 = 0x24` (`0x11` is H.264 video) and must be skipped. |
 | Status topics, modes and audio | Pocket 2 does not publish `00/99` capability/exposure topics or accept `02/E1`. Live exposure, D-Cinelike (`0x34`), panorama state, timelapse/hyperlapse settings, and zoom factor push in `02/81`, and modes switch via `02/6A` / `02/6C` + `02/10`. Glamour uses 12-byte `02/8E` pid `0x0025` (not Pocket 3's 62-byte `0x0039`). `02/A0` returns 10 bytes (`00` + 9 bytes) while `02/9F` writes 27 zero-padded bytes; `02/8E` pid `0x0038` (Selfie Flip) answers `0xE3`. |
