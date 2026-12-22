@@ -16,6 +16,9 @@ options → Save diagnostic report**. Local VPNs and ad blockers (AdGuard, Bloka
 RethinkDNS) can block the UDP live feed after Wi-Fi joins — pause them or
 exclude this app ([Troubleshooting](../../guides/troubleshooting/)).
 
+To suggest an idea, tap **Operator Setup → System → Request a feature**. It opens
+a new idea in GitHub Discussions and needs a GitHub account.
+
 ## Before pairing
 
 Before pairing, turn off DJI Frame Tap and force quit DJI Mimo. Frame Tap blocks

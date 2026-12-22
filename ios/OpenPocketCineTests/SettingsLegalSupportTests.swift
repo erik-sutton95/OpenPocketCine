@@ -58,7 +58,7 @@ import XCTest
         let fixture = try Fixture(SettingsRootView(onClose: {}).environment(model))
         defer { fixture.close() }
         var positions: [Int] = []
-        for label in ["Share Diagnostics", "Delete saved feed reports", "Open Source Code", "Open Privacy Policy",
+        for label in ["Request a feature", "Share Diagnostics", "Delete saved feed reports", "Open Source Code", "Open Privacy Policy",
             "Open Terms of Use", "Open Licenses", "Open NOTICE"] {
             positions.append(try await fixture.position(label: label))
         }

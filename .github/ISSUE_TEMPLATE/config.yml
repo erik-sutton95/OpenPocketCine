@@ -10,7 +10,7 @@ contact_links:
     about: Please report security issues privately, not as public issues.
 
   - name: Feature idea
-    url: https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas
+    url: https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas-feature-requests
     about: Propose a feature or enhancement. Issues are only for bugs.
 
   - name: Question

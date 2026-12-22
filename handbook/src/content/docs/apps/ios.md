@@ -716,6 +716,10 @@ The App Store build leaves your clipboard alone when you take a screenshot; use
 **Share Diagnostics** and email the copied summary to <support@openpocketcine.app>
 or paste it into a GitHub issue.
 
+To suggest an idea, tap **Operator Setup → System → Request a feature**. It opens
+a new idea in GitHub Discussions and needs a GitHub account. On the camera's own
+Wi-Fi the app asks before it leaves that network.
+
 ### False color during exposure changes
 
 False color keeps its previous complete color map while an updated exposure map

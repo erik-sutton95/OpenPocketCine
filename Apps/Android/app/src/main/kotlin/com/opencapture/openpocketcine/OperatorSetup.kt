@@ -36,7 +36,7 @@ object OpenPocketCineLinks {
     const val REPORT_PROBLEM =
         "https://github.com/erik-sutton95/OpenPocketCine/issues/new?template=bug_report.yml"
     const val FEATURE_REQUEST =
-        "https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas"
+        "https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas-feature-requests"
     const val PRIVACY = "https://openpocketcine.app/privacy/"
     const val TERMS = "https://openpocketcine.app/terms/"
 }
@@ -95,6 +95,7 @@ internal fun operatorSetupApp(model: AppModel, onOpenTeleprompter: (() -> Unit)?
     consumeVoiceSettingsRequest = model.operatorSession::consumeVoiceSettingsRequest,
     liveStream = { com.opencapture.opencine.appkitnative.liveStreamSettingsSource(model.liveStream?.coordinator) },
     teleprompter = onOpenTeleprompter,
+    featureRequestUrl = OpenPocketCineLinks.FEATURE_REQUEST,
 )
 
 @Composable
