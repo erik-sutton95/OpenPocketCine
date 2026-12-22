@@ -8,18 +8,6 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
-- On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
-  Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
-  preset while the camera is idle. Long-press Voice to choose which commands to allow in
-  Settings under Controls.
-- Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
-  Record Move saves a path with pauses and supported zoom changes. Replay from
-  Motion Control immediately, after a delay or with a paired gamepad's right
-  stick. Start video recording separately.
-- Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
-  direct HTTPS script links before saving offline. PROMPT in View Assist shows
-  the reader over the live picture; hold it for opacity, preview, size, speed
-  and mirror controls. Camera recording stays with the existing monitor controls.
 - Mac: the module runs optimized for Mac, so text and controls show at normal Mac size instead of
   the whole window scaled to 77 %. In the dock the picture is centred below the status row with no
   dark band above it, a window stays at least 800 by 600, and the scroll wheel steps ISO, shutter,
@@ -44,6 +32,26 @@ All notable changes to this project are documented here. The format is based on
   (OpenCine #403). The network page names the Mac's current Wi-Fi and the networks it sees
   nearby (Location allowed); with nothing to list, Other network is its first row and a line
   says why.
+
+## [1.1.0] - 2026-12-22
+
+The operator-facing iOS and Android lists are in the
+[1.1.0 release notes](handbook/src/content/docs/releases/1-1-0.md).
+
+### Added
+
+- On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
+  Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
+  preset while the camera is idle. Long-press Voice to choose which commands to allow in
+  Settings under Controls.
+- Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
+  Record Move saves a path with pauses and supported zoom changes. Replay from
+  Motion Control immediately, after a delay or with a paired gamepad's right
+  stick. Start video recording separately.
+- Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
+  direct HTTPS script links before saving offline. PROMPT in View Assist shows
+  the reader over the live picture; hold it for opacity, preview, size, speed
+  and mirror controls. Camera recording stays with the existing monitor controls.
 - iOS and Android: Multiview's LAYOUT button opens a layout picker with Center stage, Side by
   side (two cameras, each 16:9) and 2 × 2, in place of the Grid and Center stage toggle. Press,
   hold and drag a tile onto another to trade places; the letters follow the tiles, and the order
@@ -52,6 +60,30 @@ All notable changes to this project are documented here. The format is based on
   offers Reconnect last cameras. It opens each into its old tile through the normal add, with the
   same serial number check, and never takes a camera another device holds. Multiview still opens
   empty (OpenCine #447). Untested on hardware.
+- Reference frame on iOS and Android: REF in View Assist compares the live picture with a saved
+  frame. Save the live frame, or pause a clip in Media and use it as the reference. Blend lays it over
+  the picture, Split shows it on one side of a divider you can drag, and Blink alternates the two.
+- iOS and Android: GUIDES adds 3:2, a custom ratio, frame scale, and opacity for the guides and the
+  mask. The main guide is solid and comparison guides are dashed. GRID adds 4x4, DE-SQ adds 1.25×,
+  and Multiview has a GUIDES button that draws the frame guides on every tile.
+- iOS and Android: the midtone zebra can mark the recording curve's 18% grey (Midtone marks, Mid
+  grey), and LIGHTS shows the clip lamps, the posts or both.
+- iOS and Android: scopes have an Opacity setting, pinch to resize and double-tap to reset, and the
+  histogram can shade safe crush, middle gray and safe clip.
+- iOS and Android: ROT in View Assist holds the screen's rotation without locking the controls.
+- iOS and Android: in playback, a rotate button turns the clip a quarter per tap, 100p and 120p clips
+  can also preview at 48 to 60 fps, photos zoom to 8x, and clip details show the bit rate (and the
+  codec on Android).
+
+### Changed
+
+- iOS and Android: false color and zebra take turns, so turning one on turns the other off.
+- iOS and Android: peaking has a 0 to 100% sensitivity slider instead of three steps, and a Mono
+  background switch. iOS also adds Yellow.
+- iOS and Android: the LUT split line can be moved with the Divider slider, from 5 to 95%.
+- iOS and Android: Low Power Mode and Battery Saver slow the scopes only, never the picture.
+- iOS and Android: the record time left reads in hours from one hour up, for example 1h25m.
+- iPad: a narrow window in Split View or Slide Over gets the phone layout.
 
 ### Fixed
 
@@ -61,10 +93,10 @@ All notable changes to this project are documented here. The format is based on
   return to the grid. The system status bar no longer overlaps the camera readouts (#742).
 - iOS checks unfinished Multiview cleanup for the selected camera when reconnecting over
   Camera Wi-Fi, so an interrupted LAN session can restore the camera access point (#745).
+- iOS: the whole Record all control in Multiview can be tapped, and nothing behind the open share
+  popup takes touches.
 
-## [1.0.0] - 2026-11-30
-
-<!-- DRAFT, owner to confirm: the release date above, and that 1.0.0 ships from this window. -->
+## [1.0.0] - 2026-12-01
 
 First App Store release of the iOS app, after 0.2.0. The operator-facing lists are in the
 [1.0.0 release notes](handbook/src/content/docs/releases/1-0-0.md). Builds against OpenCine
