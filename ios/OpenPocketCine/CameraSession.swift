@@ -32,6 +32,7 @@ final class CameraSession {
     var phase: ConnectionPhase = .idle {
         didSet {
             if oldValue != phase {
+                teachRepeat.cancel()
                 onChromePublished?()
                 controlSeam?.sessionDidChange()
                 connectPhaseChanged()
@@ -79,6 +80,7 @@ final class CameraSession {
     /// The app's saved cameras (the shared document): Wi-Fi credentials, the other-camera SSID
     /// guard and the station role a setup may have left.
     @ObservationIgnored var savedCameras: () -> [SavedCamera] = { [] }
+    @ObservationIgnored var multiviewStage: () -> MultiviewStageJournal.Stage? = { MultiviewStageStore.load() }
     /// Asks the operator to turn Personal Hotspot on before a hotspot connect; `false` cancels.
     @ObservationIgnored var confirmHotspot: ((String) async -> Bool)?
     /// Why the last connect failed, for the port's typed failure.
@@ -182,12 +184,29 @@ final class CameraSession {
     @ObservationIgnored private var foregroundCheckTask: Task<Void, Never>?
     @ObservationIgnored private var foregroundGeneration = 0
     @ObservationIgnored private var statusStorage = CameraStatus()
-    @ObservationIgnored private(set) var cameraReportedCapture = CameraStatus()
+    @ObservationIgnored private(set) var cameraReportedCapture = CameraStatus() {
+        didSet {
+            let lens = Self.voiceLens(in: cameraReportedCapture, dualLens: hasDualOpticalLenses)
+            if voiceOpticalLens != lens { voiceOpticalLens = lens }
+        }
+    }
+    /// A reported optical switch invalidates any queued voice preset recall.
+    enum OpticalLens { case wide, tele }
+    private(set) var voiceOpticalLens: OpticalLens?
+    var hasDualOpticalLenses: Bool { cameraModel?.isPocket4Pro == true }
+
+    nonisolated static func voiceLens(in reported: CameraStatus, dualLens: Bool) -> OpticalLens? {
+        guard dualLens, let raw = reported.zoomLens, raw > 0 else { return nil }
+        return raw >= CamFov.lens3x ? .tele : .wide
+    }
     @ObservationIgnored private var lastStatusMutation: CFAbsoluteTime = 0
     @ObservationIgnored private var statusFlushTask: Task<Void, Never>?
 
     @ObservationIgnored private let ble = DjiAppleBluetoothLink(host: .pocket)
     @ObservationIgnored var datalink: DjiAppleDatalink? {
+        willSet {
+            if newValue !== datalink { teachRepeat.cancel() }
+        }
         didSet {
             if oldValue !== datalink {
                 controlExchange.endpoint = .init(bluetooth: ble, datalink: datalink)
@@ -320,6 +339,7 @@ final class CameraSession {
     var gimbalRamp: GimbalRamp = OperatorPrefs.gimbalRamp
     var gimbalDoubleTap: GimbalDoubleTap = OperatorPrefs.gimbalDoubleTap
     var gimbalProgram = GimbalProgram()
+    let teachRepeat = TeachRepeatController(storage: .standard, keyPrefix: "TeachRepeat.move.v1.")
     var gimbalMoveRunning = false
     var gimbalMovePaused = false
     var gimbalMoveCanPause = false
@@ -996,6 +1016,14 @@ final class CameraSession {
 
     // ---- the flow --------------------------------------------------------------------------------
 
+    /// Multiview can leave a camera on the LAN without changing its saved single-camera route.
+    /// Follow the same cleanup rules as MultiviewCoordinator.restoreStage, scoped to this body.
+    private func multiviewNeedsAccessPoint(_ id: UUID) -> Bool {
+        guard !isReconnecting, let stage = multiviewStage() else { return false }
+        if stage.pendingReset?.contains(where: { $0.id == id }) == true { return true }
+        return stage.returnedToCameraWiFi != true && stage.cameras.contains { $0.id == id }
+    }
+
     private func makeConnectionRun() -> DjiAppleConnectionRun {
         DjiAppleConnectionRun(transport: connectionTransport, exchange: controlExchange,
             heartbeat: sessionHeartbeat, credentials: .init(
@@ -1006,7 +1034,9 @@ final class CameraSession {
                         : route == .infrastructureNetwork ? .wifi : .cameraWiFi
                     let networkSSID = setup.movesCamera ? self.stationNetwork ?? saved?.ssid(for: setup) : nil
                     let network = networkSSID.flatMap { self.connectionRunStationNetwork(ssid: $0) }
-                    return .init(isSaved: saved != nil, mayBeInStationRole: saved?.mayBeInStationRole == true,
+                    let restore = saved?.mayBeInStationRole == true
+                        || (!setup.movesCamera && self.multiviewNeedsAccessPoint(camera.id))
+                    return .init(isSaved: saved != nil, mayBeInStationRole: restore,
                         station: network.map { .init(ssid: $0.ssid, password: $0.password) })
                 }, resolveWiFi: { [weak self] target in
                     guard let self, let camera = self.connectionCamera(target) else { return .init() }
@@ -1274,6 +1304,7 @@ final class CameraSession {
                         self.withMutation(keyPath: \.zoomOptimistic) {}
                     }
                 case .cancelProgrammedMove:
+                    self.teachRepeat.manualZoom()
                     if self.gimbalMoveRunning { self.gimbal.cancelProgrammedMove() }
                 case .chipRequested(let from, let to):
                     ControlLiveLog.line(
@@ -2658,7 +2689,7 @@ final class CameraSession {
         )
     }
 
-    private var isTrackingActive: Bool { subjectTracking.snapshot.active }
+    var isTrackingActive: Bool { subjectTracking.snapshot.active }
 
     private func adoptCameraFocus(x: Double, y: Double, fromTrackingBox: Bool) {
         guard
@@ -4984,6 +5015,8 @@ final class CameraSession {
 }
 
 extension CameraSession: DjiAppleGimbalHost {
+    var phoneSteeringOrTeaching: Bool { teachRepeat.steering || teachRepeat.teaching }
+    func cancelTeachRepeat() { teachRepeat.cancel() }
     var gimbalLink: (any DjiAppleGimbalLink)? { datalink }
     var isLivePhase: Bool { phase == .live }
     var cameraModel: CameraModel? { connectedCamera?.model }

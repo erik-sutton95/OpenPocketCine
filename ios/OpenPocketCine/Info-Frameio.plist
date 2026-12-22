@@ -46,9 +46,9 @@
 	<key>GCSupportsControllerUserInteraction</key>
 	<true/>
 	<key>NSMotionUsageDescription</key>
-	<string>OpenPocketCine uses headphone motion so AirPods can aim the gimbal.</string>
+	<string>OpenPocketCine uses phone motion for gimbal control and headphone motion to aim the gimbal with AirPods.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>OpenPocketCine uses the microphone for the sound of a live stream you start.</string>
+	<string>OpenPocketCine uses the microphone for voice commands you arm and live streams you start.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_opc-mon._tcp</string>

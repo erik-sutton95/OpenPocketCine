@@ -4,6 +4,7 @@ import com.opencapture.opencine.appkit.MonitorOperatorSessionModel
 import androidx.compose.runtime.Composable
 import com.opencapture.opencine.appkit.MonitorCaptureField
 import com.opencapture.opencine.appkit.MonitorCapturePreferences
+import com.opencapture.opencine.appkit.MonitorVoicePreferences
 import com.opencapture.opencine.appkit.captureField
 import com.opencapture.opencine.cameracontrols.CaptureRefresh
 import com.opencapture.opencine.cameracontrols.CaptureSheetHost
@@ -12,6 +13,10 @@ import com.opencapture.opencine.cameracontrols.CaptureWheelState
 import com.opencapture.opencine.cameracontrols.GamepadHost
 import com.opencapture.opencine.cameracontrols.OperatorSetupModel
 import com.opencapture.opencine.cameracontrols.GimbalChromeHost
+import com.opencapture.opencine.cameracontrols.TeachRepeatCamera
+import com.opencapture.opencine.cameracontrols.TeachRepeatController
+import com.opencapture.opencine.dji.motion
+import com.opencapture.opencine.motion.GimbalWaypoint
 import com.opencapture.opencine.cameracontrols.GimbalGamepadDriver
 import com.opencapture.opencine.cameracontrols.LiveGimbalPanel
 import com.opencapture.opencine.cameracontrols.LiveSheet
@@ -19,6 +24,7 @@ import com.opencapture.opencine.dji.GimbalMoveEngine
 import com.opencapture.opencine.motion.GimbalWaypointSlot
 import com.opencapture.opencine.runtime.MonitorHDRDisplay
 import android.content.Context
+import com.opencapture.opencine.appkitnative.monitorVoiceSupported
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -188,6 +194,9 @@ class AppModel(
     }
     /** The connected camera's exposure and white balance presets (Settings, Controls tab). */
     val cameraPresets = com.opencapture.opencine.appkit.CameraSettingsPresetsModel(OperatorPrefs.cameraPresets(appContext), shell)
+    val voicePreferences = if (liveStream != null && monitorVoiceSupported(appContext)) {
+        MonitorVoicePreferences(appContext)
+    } else null
     var shellState by mutableStateOf(shell.state.value)
         private set
     init { scope.launch { shell.state.collect { shellState = it } } }
@@ -568,6 +577,27 @@ class AppModel(
         enabled: Boolean, wheel: CaptureWheelState) = PocketCommonDrum(sheet, status, field, enabled)
 
     // GimbalChromeHost (camera-controls): the gimbal chrome reads these host values and reaches the session through the rest.
+    private val taughtMotion = TeachRepeatController(appContext,
+        appContext.getSharedPreferences("openpocketcine.motion", Context.MODE_PRIVATE),
+        keyPrefix = "OpenPocketCine.recordedMove.v1.") { teaching ->
+        val body = session.connectedCamera ?: return@TeachRepeatController null
+        val motion = body.model.motion ?: return@TeachRepeatController null
+        val drive = session.beginPhoneMotion(teaching) ?: return@TeachRepeatController null
+        object : TeachRepeatCamera {
+            override val key = body.id
+            override val capabilities = motion
+            override val current get() = drive.current && canDriveGimbalPad() &&
+                liveGimbalPanel == LiveGimbalPanel.EDITOR && connectedCameraId == key
+            override val maxZoom get() = drive.maxZoom
+            override val zoomReceivedAt get() = drive.zoomReceivedAt
+            override val intervalMs = 50L
+            override suspend fun prepareFacing(selfie: Boolean) = drive.prepareFacing(selfie)
+            override suspend fun feedback() = drive.feedback()
+            override suspend fun aim(target: GimbalWaypoint, zoom: Double?) = drive.aim(target, zoom)
+            override fun stop() = drive.stop()
+        }
+    }
+    override val teachRepeat get() = taughtMotion.takeIf { !session.isMultiviewBorrowed && session.connectedCamera?.model?.motion != null }
     override val mirrorsHorizontally get() = assist.mirrorsHorizontally
     override val labelProfile get() = camera?.captureProfile?.labels ?: CameraLabelProfile.standard
     override val waypointWideHFovDeg get() = GimbalMoveEngine.WIDE_HFOV
@@ -684,6 +714,7 @@ class AppModel(
     }
 
     override fun disconnect() {
+        taughtMotion.cancel()
         focusBoxLocked = false
         if (shell.state.value.monitor != null) shell.close() else session.disconnect()
     }
@@ -694,6 +725,7 @@ class AppModel(
     }
 
     override fun close() {
+        taughtMotion.cancel()
         multiview?.dispose()
         multiview = null
         mediaOwner?.release()

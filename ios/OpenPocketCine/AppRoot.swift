@@ -9,6 +9,7 @@ import OpenCineCameraControls
     import OpenCineVirtualCamera
 #endif
 import OpenCineCore
+import OpenCineDJI
 import OpenCineFrameIO
 import OpenCineFrameIOApple
 import OpenCineRelay
@@ -32,6 +33,7 @@ final class AppModel {
     /// over the DJI integration, which connects through `session`.
     let cameras: CamerasModel
     let control = MonitorControlModel()
+    let voiceControl: MonitorVoiceControl
     let shell: ShellModel
     /// The connected camera's exposure and white balance presets (Settings, Controls tab), kept
     /// beside the saved cameras.
@@ -94,6 +96,7 @@ final class AppModel {
                 currentNetwork: { await ComputerWiFi.currentNetwork() })
         #endif
         cameraPresets = CameraSettingsPresetsModel(store: CameraSettingsPresetStore(storage: defaults), shell: shell)
+        voiceControl = MonitorVoiceControl(preferences: MonitorVoicePreferences(storage: defaults))
         if let teleprompter { self.teleprompter = teleprompter }
         // The save rules a DJI record follows: another camera's network is never saved with
         // this one, and a setup that moves the camera is remembered before it moves it.
@@ -871,6 +874,43 @@ final class AppModel {
         shell.monitor != nil && shell.cover == nil && !isWatchingFeed
     }
 
+    var voiceMonitorTarget: VoiceControlTarget? {
+        guard shell.monitor != nil, shell.cover == nil || shell.cover == .settings,
+            !isWatchingFeed, !operatorSession.locked, !session.isLocked,
+            !session.isMultiviewBorrowed, !session.isBrowsingMedia, liveStream?.isRunning != true
+        else { return nil }
+        return control.voiceTarget
+    }
+
+    var voiceControlTarget: VoiceControlTarget? {
+        shell.cover == nil ? voiceMonitorTarget : nil
+    }
+
+    func executeVoiceCommand(
+        _ command: VoiceCommand, arm: VoiceCommandPermit, armedTarget: VoiceControlTarget
+    ) async -> String {
+        let camera = session
+        let source = camera.control
+        guard UIApplication.shared.applicationState == .active, arm.isCurrent, !camera.controlBusy,
+            let target = voiceControlTarget, target.session == source.id, target.session == armedTarget.session,
+            target.epoch == armedTarget.epoch, target.mode == armedTarget.mode, let owner = camera.commandOwner
+        else { return "Camera control is unavailable." }
+        let lens = camera.voiceOpticalLens
+        if command.changesSettings, camera.hasDualOpticalLenses, lens == nil {
+            return "The camera has not reported its active lens."
+        }
+        let permit = VoiceCommandPermit {
+            voiceControl.preferences.allows(command) && voiceControlTarget == target && session === camera &&
+                (!command.changesSettings || (!control.recordPending && camera.voiceOpticalLens == lens))
+        }
+        let native = DJICommandAdmission(owner: owner, isCurrent: { arm.isCurrent && permit.isCurrent })
+        let admission = CommandDispatchAdmission(session: target.session, epoch: target.epoch,
+            isCurrent: { native.isCurrent },
+            submit: { command in await source.submit(command, admission: native) })
+        return await control.executeVoiceCommand(command, target: target, presets: cameraPresets,
+            admission: admission)
+    }
+
     /// One remote press toggles recording like the Record button, without the phone-side
     /// confirmation (an unseen dialog would strand the take), as on OpenZCine. The shared owner has
     /// already debounced it; an unknown or pending record state sends nothing.
@@ -936,10 +976,18 @@ final class AppModel {
 }
 
 struct AppRoot: View {
-    @State private var model = AppModel(connects: true)
+    // SwiftUI can construct and discard many root values. Only the retained root starts discovery.
+    @MainActor private final class Owner {
+        private let make: @MainActor () -> AppModel
+        init(_ make: @escaping @MainActor () -> AppModel) { self.make = make }
+        lazy var model = make()
+    }
+    @State private var owner: Owner
+    private var model: AppModel { owner.model }
     @State private var startup: MonitorAppStartup
 
-    init(startup: MonitorAppStartup? = nil) {
+    init(startup: MonitorAppStartup? = nil, makeModel: @escaping @MainActor () -> AppModel = { AppModel(connects: true) }) {
+        _owner = State(initialValue: Owner(makeModel))
         _startup = State(
             initialValue: startup
                 ?? MonitorAppStartup(
@@ -1014,7 +1062,8 @@ struct AppRoot: View {
         .monitorScreenWake(enabled: model.keepScreenAwake || model.liveStream?.isRunning == true)
         .liveStreamLifecycle(model.liveStream)
         .monitorRemoteShutter(enabled: model.remoteShutterEnabled,
-            liveViewFront: model.remoteShutterLiveViewFront, subsystem: "OpenPocketCine") { model.remoteShutterRecord() }
+            liveViewFront: model.remoteShutterLiveViewFront, subsystem: "OpenPocketCine",
+            voice: model.voiceControl) { model.remoteShutterRecord() }
         .onChange(of: model.gimbalAnalogHeld) { _, held in
             if held { model.relayHost.reclaimControl() }
         }

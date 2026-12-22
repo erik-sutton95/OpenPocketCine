@@ -1,4 +1,5 @@
 import OpenPocketViewCore
+import enum OpenCineAppKit.MultiviewStageJournal
 import Observation
 import QuartzCore
 import VideoToolbox
@@ -607,6 +608,31 @@ final class ConnectionRunDonorTraceTests: XCTestCase {
         XCTAssertEqual(peer.writes.filter { $0.cmdId == 0x45 }.count, 2)
         XCTAssertEqual(peer.trace.filter { $0 == "enable" }.count, 1)
         print("SIMULATED CONNECTION DONOR deferred: \(peer.trace)")
+    }
+
+    func testCameraWiFiRestoresOnlyTheUnfinishedMultiviewCamera() async {
+        for scenario in ["interrupted", "pending", "returned", "other"] {
+            let peer = ConnectionDonorPeer(cached: true)
+            let session = peer.session()
+            defer { session.disconnect(); session.decoder.close() }
+            let camera = MultiviewStageJournal.Camera(slot: 0,
+                id: scenario == "other" ? UUID() : peer.camera.id, name: "SIMULATED",
+                address: "192.0.2.1", experimental: false, lutEnabled: false)
+            let pending = scenario == "pending"
+            session.multiviewStage = {
+                .init(ssid: pending ? "" : "SIMULATED", hotspot: false, layout: "grid", focusedIndex: 0,
+                    cameras: pending ? [] : [camera], pendingReset: pending ? [camera] : [],
+                    returnedToCameraWiFi: scenario == "returned")
+            }
+            let needsRestore = pending || scenario == "interrupted"
+            peer.stationSwitched = needsRestore
+            session.connect(peer.camera)
+            await finish(session)
+            let changes = peer.writes.filter { $0.cmdSet == 7 && $0.cmdId == 0x48 }
+            XCTAssertEqual(changes.map(\.payload), needsRestore ? [[0]] : [], scenario)
+            XCTAssertFalse(peer.stationSwitched, scenario)
+            XCTAssertNotNil(peer.join, scenario)
+        }
     }
 
     func testWiFiStationDonorJoinsPhoneBeforeCapturedStationCommands() async {
@@ -1491,7 +1517,7 @@ final class ConnectionDonorPeer {
         case (7, 7): payload = [0] + Duml.packString(network)
         case (7, 0x0e): payload = [0] + Duml.packString("SIMULATED-PASSWORD")
         case (7, 0x39): payload = [0, stationSwitched ? 1 : 0]
-        case (7, 0x48): stationSwitched = true; payload = [0, 0]
+        case (7, 0x48): stationSwitched = frame.payload == [1]; payload = [0, 0]
         case (7, 0x47): payload = [0, 0]
         default: return
         }

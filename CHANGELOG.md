@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
+  Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
+  preset while the camera is idle. Long-press Voice to choose which commands to allow in
+  Settings under Controls.
+- Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
+  Record Move saves a path with pauses and supported zoom changes. Replay from
+  Motion Control immediately, after a delay or with a paired gamepad's right
+  stick. Start video recording separately.
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed
@@ -44,6 +52,15 @@ All notable changes to this project are documented here. The format is based on
   offers Reconnect last cameras. It opens each into its old tile through the normal add, with the
   same serial number check, and never takes a camera another device holds. Multiview still opens
   empty (OpenCine #447). Untested on hardware.
+
+### Fixed
+
+- iOS Multiview uses the camera mode for TimeLapse start and stop and recognizes shutter
+  refusals. A previous link's recovery can no longer restart the active connection (#739).
+- iOS: opening Settings from a Multiview tile in Live View now shows the page and lets you
+  return to the grid. The system status bar no longer overlaps the camera readouts (#742).
+- iOS checks unfinished Multiview cleanup for the selected camera when reconnecting over
+  Camera Wi-Fi, so an interrupted LAN session can restore the camera access point (#745).
 
 ## [1.0.0] - 2026-11-30
 

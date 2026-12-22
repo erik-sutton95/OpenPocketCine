@@ -237,18 +237,22 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         if action == .fullSessionRejoin { return .repair { .rejoin } }
         return .repair { [weak self] in
             guard let tile = self else { return .done }
+            @MainActor func current() -> Bool {
+                context.running() && !Task.isCancelled && tile.driver === driver
+                    && context.applicationActive() && context.foregroundUnchanged()
+                    && context.pathAvailable()
+            }
+            guard current() else { return .done }
             do {
                 try await driver.rebuildUDP(reason: "multiview watchdog")
-                guard context.running(), tile.driver === driver, !Task.isCancelled,
-                    let camera = tile.camera
-                else { return .done }
+                guard current(), let camera = tile.camera else { return .done }
                 driver.startLiveView(receiver: camera.model.liveViewEnableReceiver)
                 tile.lastEnable = Date()
                 tile.enableSends += 1
                 tile.decoder.beginIDRHold()
                 return .done
             } catch {
-                return context.running() && !Task.isCancelled ? .rejoin : .done
+                return current() ? .rejoin : .done
             }
         }
     }

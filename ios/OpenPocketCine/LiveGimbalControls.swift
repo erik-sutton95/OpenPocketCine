@@ -39,3 +39,58 @@ extension AppModel: GimbalPanelHost {
     func restartProgrammedMove() { session.gimbal.restartProgrammedMove() }
     func clearGimbalProgram() { session.gimbal.clearProgram() }
 }
+
+extension AppModel: TeachRepeatHost {
+    var teachController: TeachRepeatController? {
+        motionCapabilities != nil && !session.isMultiviewBorrowed ? session.teachRepeat : nil
+    }
+
+    var motionCapabilities: MotionCapabilities? { session.cameraModel?.motion }
+    var teachSessionID: ObjectIdentifier? { session.datalink.map(ObjectIdentifier.init) }
+
+    var teachFeedback: GimbalWaypoint? {
+        guard gamepadCanDrive, !headTrackingEnabled, !session.isTrackingActive,
+            !session.gimbalMoveRunning, !session.gimbal.stickHeld,
+            session.gimbal.canSetConfiguration,
+            let link = session.datalink, !link.isRebuilding, var pose = session.gimbal.phoneMotionWaypoint
+        else { return nil }
+        pose.zoom = link.freshNativeZoom?.factor ?? 1
+        return pose
+    }
+
+    var motionSubjectTracking: Bool {
+        session.isTracking || session.searchBox != nil || session.subjectBox != nil
+    }
+    func stopMotionSubjectTracking() { session.cancelSubjectTracking() }
+    func preparePhoneFacing(selfie: Bool, send: Bool) -> Bool? {
+        session.gimbal.preparePhoneFacing(selfie: selfie, send: send)
+    }
+
+    var teachZoomReceivedAt: Double? { session.datalink?.freshNativeZoom?.receivedAt }
+
+    var teachZoomLimit: Double? {
+        let camera = session.cameraReportedCapture
+        guard session.supportsZoom, !session.zoomColorHopPending,
+            let color = camera.colorMode, color != .dLog2,
+            let limit = session.cameraModel?.activeZoomStops(
+                resolution: camera.videoResolution, shootingMode: camera.shootingMode).last,
+            limit > 1, let live = session.datalink?.freshNativeZoom?.factor, (1...limit).contains(live)
+        else { return nil }
+        return limit
+    }
+
+    func beginTeachTargets(zoom: Bool) -> UInt64? {
+        guard teachFeedback != nil else { return nil }
+        if zoom && (teachZoomLimit == nil || !session.retireZoomForProgrammedMove()) { return nil }
+        return session.gimbal.beginPhoneTargets()
+    }
+
+    func sendTeachTarget(_ target: GimbalWaypoint, zoom: Double?, token: UInt64) -> Bool {
+        guard session.gimbal.updateNativeHeadTrack(target: target, token: token) else { return false }
+        guard let zoom else { return true }
+        guard let limit = teachZoomLimit, (1...limit).contains(zoom) else { return false }
+        return session.datalink?.noteNativeZoom(zoom, token: token) == true
+    }
+
+    func endTeachTargets(token: UInt64) { session.gimbal.endNativeHeadTrack(token: token) }
+}

@@ -122,9 +122,16 @@ final class AppDiagnosticsTests: XCTestCase {
                     consent.setOptedIn($0)
                 }, tick: { ticks += 1 }),
             sleep: { try await clock.sleep($0) })
+        var models = 0
+        let makeModel: @MainActor () -> AppModel = {
+            models += 1
+            return AppModel(connects: true)
+        }
+        _ = AppRoot(startup: startup, makeModel: makeModel)
+        XCTAssertEqual(models, 0, "A discarded root must not start camera discovery")
         let host = UIHostingController(
             rootView: AnyView(
-                AppRoot(startup: startup).transaction { $0.disablesAnimations = true }))
+                AppRoot(startup: startup, makeModel: makeModel).transaction { $0.disablesAnimations = true }))
         let scene = try XCTUnwrap(
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
                 .first { $0.activationState == .foregroundActive })
@@ -143,6 +150,7 @@ final class AppDiagnosticsTests: XCTestCase {
         }
         let started = await settle(host) { clock.waiting.count == 2 }
         XCTAssertTrue(started, "Actual root must mount the shared startup task")
+        XCTAssertEqual(models, 1, "Only the retained root starts camera discovery")
         var seen = Set<ObjectIdentifier>()
         XCTAssertTrue(identifiers(host.view, seen: &seen).contains("monitor-launch-splash"))
         clock.advance(.milliseconds(2_249))
