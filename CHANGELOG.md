@@ -81,6 +81,8 @@ First App Store release of the iOS app, after 0.2.0. The operator-facing lists a
   refusals. A previous link's recovery can no longer restart the active connection (#739).
 - iOS: opening Settings from a Multiview tile in Live View now shows the page and lets you
   return to the grid. The system status bar no longer overlaps the camera readouts (#742).
+- iOS checks unfinished Multiview cleanup for the selected camera when reconnecting over
+  Camera Wi-Fi, so an interrupted LAN session can restore the camera access point (#745).
 - iOS: long freezes while live (Sentry OPENPOCKETCINE-IOS-4Z, -50). Status messages from the
   camera now reach the screen in one batch instead of one at a time, gimbal debug text is only
   built when the diagnostics read it, and each video frame reads the assist settings once

@@ -68,6 +68,10 @@ for this change on both platforms.
 
 ### Shared Multiview coordinator (Plan 3)
 
+The iOS single-camera connection also checks the Multiview journal when explicitly joining
+Camera Wi-Fi. Pending cleanup and interrupted stage membership apply only to the selected
+camera. Android connection handling is unchanged and has not been qualified for this case.
+
 Both `MultiviewSession`s are adapters over OpenCine's `MultiviewCoordinator`
 and its `MultiviewHost`; the stage's rules are the iOS session's. iOS changes
 only where the plan settled a rule: a camera already in Multiview ends the
