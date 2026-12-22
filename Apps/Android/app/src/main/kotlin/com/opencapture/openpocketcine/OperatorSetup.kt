@@ -91,6 +91,8 @@ internal fun operatorSetupApp(model: AppModel, onOpenTeleprompter: (() -> Unit)?
         key(shell.monitor?.id) { com.opencapture.opencine.cameracontrols.monitorSettingsCacheSource(model.mediaController().library, model.mediaCacheRoot) }
     },
     cameraPresets = model.cameraPresets,
+    voicePreferences = model.voicePreferences,
+    consumeVoiceSettingsRequest = model.operatorSession::consumeVoiceSettingsRequest,
     liveStream = { com.opencapture.opencine.appkitnative.liveStreamSettingsSource(model.liveStream?.coordinator) },
     teleprompter = onOpenTeleprompter,
 )

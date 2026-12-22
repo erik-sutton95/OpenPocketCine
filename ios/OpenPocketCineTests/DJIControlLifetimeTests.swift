@@ -1,3 +1,4 @@
+import Observation
 import OpenCineAppKit
 import OpenCineCore
 import OpenCineHostedTestSupport
@@ -24,7 +25,7 @@ final class DJIControlLifetimeTests: XCTestCase {
         XCTAssertEqual(peer.trace, ["forget", "remove network OsmoPocket4P-EA4A"])
     }
 
-    func testOwnedShellCloseTearsDownNativeLinkAndCoverDoesNot() async {
+    func testOwnedShellCloseTearsDownNativeLinkAndCoverDoesNot() async throws {
         let session = OpenPocketCine.CameraSession()
         defer { session.disconnect() }
         let driver = DjiAppleDatalink(port: 9011, tcpPoke: false, pairingToken: "")
@@ -39,8 +40,20 @@ final class DJIControlLifetimeTests: XCTestCase {
         let shell = model.shell
         shell.present(camera(common))
         let monitor = shell.monitor?.id
+        if model.control.snapshot == nil {
+            let (updates, signal) = AsyncStream<Void>.makeStream()
+            withObservationTracking { _ = model.control.snapshot } onChange: { signal.finish() }
+            for await _ in updates {}
+        }
+        let target = try XCTUnwrap(model.voiceControlTarget)
         shell.open(.settings)
+        XCTAssertEqual(model.voiceMonitorTarget, target)
+        XCTAssertNil(model.voiceControlTarget, "Settings keeps the camera but blocks commands")
+        XCTAssertEqual(model.liveVoiceControl?.canToggle, false)
+        shell.dismissCover()
+        XCTAssertEqual(model.voiceControlTarget, target)
         shell.open(.media)
+        XCTAssertNil(model.voiceMonitorTarget, "Media must discard a pending voice resume")
         shell.dismissCover()
         XCTAssertEqual(shell.monitor?.id, monitor)
         XCTAssertTrue(session.datalink === driver)
