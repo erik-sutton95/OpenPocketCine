@@ -1,6 +1,8 @@
 New and changed
 
-- No new controls this build.
+- Phone Control (experimental): turn or tilt the phone to steer the gimbal, then save and replay a move with Record Move. Tap the crosshair above the joystick.
+- Teleprompter: tap PROMPT in View Assist to scroll a script over the live picture. Add the script in Settings > Controls > Teleprompter.
+- VOICE (Android 12 or later): say "Camera, start" or "Camera, stop" to record. REF compares the live picture with a saved frame, blended, split or blinking.
 
 Fixes
 
@@ -8,4 +10,6 @@ Fixes
 
 What to test
 
-- On a Pocket 4 or Pocket 4 Pro with current firmware, run a Wi-Fi or Hotspot setup and check that the camera connects without a long wait.
+- Start Phone Control with clear space around the gimbal, turn and tilt the phone, then save a move with Record Move and replay it.
+- Read a script with PROMPT during a take. Change the text size and speed, and check that the monitor controls still work.
+- With VOICE on, start and stop a few takes by voice. Normal talking near the phone should never start one.
