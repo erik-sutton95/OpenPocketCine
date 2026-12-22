@@ -168,7 +168,7 @@ targets:
         # OpenCineApple's external capture source (UVCVideoSource) is linked into the binary, so the
         # key must exist, but OpenPocketCine never starts a capture session and never asks for it.
         INFOPLIST_KEY_NSCameraUsageDescription: "OpenPocketCine does not use this device's cameras. Its picture comes from your DJI camera over Wi-Fi."
-        INFOPLIST_KEY_NSMotionUsageDescription: "OpenPocketCine uses headphone motion so AirPods can aim the gimbal."
+        INFOPLIST_KEY_NSMotionUsageDescription: "OpenPocketCine uses phone motion for gimbal control and headphone motion to aim the gimbal with AirPods."
         # Live streaming (OpenCineStreamingApple) sends the microphone's sound with the picture.
         INFOPLIST_KEY_NSMicrophoneUsageDescription: "OpenPocketCine uses the microphone for voice commands you arm and live streams you start."
         # iOS names the current Wi-Fi only to apps with precise location (Add setup › Wi-Fi).

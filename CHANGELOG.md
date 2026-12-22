@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format is based on
   Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
   preset while the camera is idle. Long-press Voice to choose which commands to allow in
   Settings under Controls.
+- Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
+  Record Move saves a path with pauses and supported zoom changes. Replay from
+  Motion Control immediately, after a delay or with a paired gamepad's right
+  stick. Start video recording separately.
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed

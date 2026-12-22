@@ -976,10 +976,18 @@ final class AppModel {
 }
 
 struct AppRoot: View {
-    @State private var model = AppModel(connects: true)
+    // SwiftUI can construct and discard many root values. Only the retained root starts discovery.
+    @MainActor private final class Owner {
+        private let make: @MainActor () -> AppModel
+        init(_ make: @escaping @MainActor () -> AppModel) { self.make = make }
+        lazy var model = make()
+    }
+    @State private var owner: Owner
+    private var model: AppModel { owner.model }
     @State private var startup: MonitorAppStartup
 
-    init(startup: MonitorAppStartup? = nil) {
+    init(startup: MonitorAppStartup? = nil, makeModel: @escaping @MainActor () -> AppModel = { AppModel(connects: true) }) {
+        _owner = State(initialValue: Owner(makeModel))
         _startup = State(
             initialValue: startup
                 ?? MonitorAppStartup(
