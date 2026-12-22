@@ -5,15 +5,17 @@ description: Physical Osmo Pocket 2 (Do-It-All Handle) protocol survey covering 
 
 This reference records a physical **DJI Osmo Pocket 2** (with the **Do-It-All Handle**
 attached) protocol survey conducted on **2–3 December 2026**, combining iOS
-**DJI Mimo** SoftAP packet captures with direct live hardware verification from
-an independent client. Camera `00/01` version replies reported hardware strings `CA01 HG210.G HY`
-(camera module `0x01`), `HG200` (gimbal module `0x04`), and
+**DJI Mimo 2.13.4 (1000325)** SoftAP packet captures with direct live hardware
+verification from an independent client. Camera `00/4F` firmware replies across
+all captures reported package version **v01.03.00.10** (`01.03.00.10`). Camera
+`00/01` version replies reported hardware strings `CA01 HG210.G HY` (camera
+module `0x01`), `HG200` (gimbal module `0x04`), and
 `ion,wms211,-0.00.29.94,202` (Do-It-All Handle `0x1B`); receiver `0x08` did
 not reply.
 
-Camera firmware and DJI Mimo versions: **not recorded yet**. Firmware updates
-can change menu and protocol behavior, so add both versions here before
-comparing these results with another Pocket 2.
+Firmware updates can change menu and protocol behavior, so retain both the
+camera firmware (**v01.03.00.10**) and DJI Mimo (**2.13.4 (1000325)**) versions
+when comparing these results with another Pocket 2.
 
 OpenPocketCine does **not** currently implement Osmo Pocket 2 support in either
 app shell. This survey is an implementation reference for future core and shell
