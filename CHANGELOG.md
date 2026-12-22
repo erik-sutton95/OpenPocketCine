@@ -60,6 +60,8 @@ The operator-facing iOS and Android lists are in the
   offers Reconnect last cameras. It opens each into its old tile through the normal add, with the
   same serial number check, and never takes a camera another device holds. Multiview still opens
   empty (OpenCine #447). Untested on hardware.
+- iOS and Android: Settings, System, Help & Feedback has Request a feature, which opens a new idea in
+  the project's GitHub Discussions.
 - Reference frame on iOS and Android: REF in View Assist compares the live picture with a saved
   frame. Save the live frame, or pause a clip in Media and use it as the reference. Blend lays it over
   the picture, Split shows it on one side of a divider you can drag, and Blink alternates the two.

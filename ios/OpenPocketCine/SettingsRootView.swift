@@ -174,7 +174,7 @@ struct SettingsRootView: View {
             available: AppDiagnostics.reporting.isAvailable, automaticHelp: MonitorSettingsCopy.automaticReports,
             unavailableHelp: MonitorSettingsCopy.automaticReportsUnavailable,
             sourceHelp: MonitorSettingsCopy.sourceHelp(app: "OpenPocketCine"), termsHelp: MonitorSettingsCopy.termsHelp(app: "OpenPocketCine"),
-            model: model.settingsSupport, actions: model.settingsSupportActions, links: [], privacy: nil,
+            model: model.settingsSupport, actions: model.settingsSupportActions, links: [featureRequestLink].compactMap { $0 }, privacy: nil,
             source: browserDestination("settings.source", "Source Code", OpenPocketCineLinks.source),
             terms: browserDestination("settings.terms", "Terms of Use", OpenPocketCineLinks.terms),
             reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: DiagnosticsSendCopy.shareHelp(),
@@ -183,6 +183,12 @@ struct SettingsRootView: View {
             deleteStoredReports: { AppDiagnostics.incidents.deleteStoredIncidents {} },
             deleteReportsHelp: MonitorSettingsCopy.deleteSavedFeedReports,
             supportEmail: "support@openpocketcine.app", legal: .settings)
+    }
+    private var featureRequestLink: MonitorSettingsSupportLink? {
+        browserDestination("settings.featureRequest", "Request a feature", OpenPocketCineLinks.featureRequest).map {
+            .init(destination: $0, help: "Suggest an idea on GitHub Discussions. Needs a GitHub account.",
+                actionTitle: "Open", accessibilityLabel: "Request a feature")
+        }
     }
     private func browserDestination(_ id: String, _ title: String, _ url: URL?) -> MonitorSettingsBrowserDestination? {
         url.map {

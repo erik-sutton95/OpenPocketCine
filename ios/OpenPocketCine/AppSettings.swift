@@ -15,7 +15,7 @@ enum OpenPocketCineLinks {
         string: "https://github.com/erik-sutton95/OpenPocketCine/issues/new?template=bug_report.yml"
     )
     static let featureRequest = URL(
-        string: "https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas")
+        string: "https://github.com/erik-sutton95/OpenPocketCine/discussions/new?category=ideas-feature-requests")
     static let privacy = URL(string: "https://openpocketcine.app/privacy/")
     static let terms = URL(string: "https://openpocketcine.app/terms/")
 }
