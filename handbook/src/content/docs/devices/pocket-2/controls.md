@@ -45,18 +45,25 @@ zoom-factor `02/34` payload was observed in the Mimo captures.
 
 Pocket 2 gimbal commands address receiver `0x04` on command set `0x04`, closely
 following the [Pocket 3 gimbal model](../../pocket-3/controls/#gimbal-controls)
-with four model-specific differences (**Captured, Accepted, Status,
+with five model-specific differences (**Captured, Accepted, Status,
 Live-tested**):
 
-1. **45-byte `04/05` attitude push and quaternion:** Pocket 2's unsolicited
+1. **45-byte `04/05` attitude push, quaternion, and roll sign:** Pocket 2's unsolicited
    `04/05` gimbal attitude push is **45 bytes** (not 50 bytes as on Pocket 3 /
    4 Pro). Pan (`i16-LE` at offset `4`, 0.1°), tilt (`-i16-LE` at offset `20`,
-   0.1°), mode family (`byte 6 >> 6`: `0` Direction Lock, `1` FPV, `2` Follow /
-   Tilt Locked), and the four `float32-LE` unit-quaternion components at
-   **`@24..@39`** occupy the same offsets. Across 4,703 captured 45-byte
-   frames, `@24..@39` maintained unit norm (`1.000000`) in the same
-   `(x, w, y, z)` order used by Pocket 3 / 4 Pro (0.77° median tilt delta
-   against `@20` across 474 handheld tilted Follow frames; **Captured, Status**).
+   0.1°), roll (`i16-LE` at offset `2`, 0.1°), mode family (`byte 6 >> 6`: `0`
+   Direction Lock, `1` FPV, `2` Follow / Tilt Locked), and the four
+   `float32-LE` unit-quaternion components at **`@24..@39`** occupy the same
+   offsets. Across 4,703 captured 45-byte frames, `@24..@39` maintained unit
+   norm (`1.000000`) in the same `(x, w, y, z)` order used by Pocket 3 / 4 Pro
+   (0.77° median tilt delta against `@20` across 474 handheld tilted Follow
+   frames; **Captured, Status**). In a live rolled-handle FPV (`mode = 1`) test
+   spanning `-37.3°` to `+28.5°`, OpenPocketCine's `WorldLevel` roll formula
+   `atan2(g.z, -g.y)` on `@24..@39` matched `-i16@2 / 10` within ~0.1°:
+   clockwise roll (top tilts right, viewed from behind the camera along the
+   lens) produces positive `atan2(g.z, -g.y)` (`+28.5°`, `@2 = -28.4°`), while
+   counter-clockwise roll produces negative `atan2(g.z, -g.y)` (`-37.3°`,
+   `@2 = +37.2°`; **Live-tested**).
    Pocket 2 also pushes the same 5-byte `04/27` gimbal facing message (`@2` bit
    `0x40` = facing user, toggled only by `04/4C FE 09` and unchanged by manual
    pan), **but `04/05` yaw is offset 180° from Pocket 3**: `0°` corresponds to
@@ -81,6 +88,18 @@ Live-tested**):
    velocity packets (`<yaw_vel:i16-LE> <roll_vel:i16-LE> <pitch_vel:i16-LE>
    81 00`, clamped to `±300`), where positive `pitch_vel` tilts up (increasing
    `-@20`) and positive `yaw_vel` increases `@4` pan (**Captured, Status**).
+5. **`04/14` timed moves with 180° yaw and pitch offset:** Pocket 2 executes
+   the 8-byte `04/14` timed-angle command (`<yaw:i16-LE> <roll:i16-LE>
+   <pitch:i16-LE> <mode:u8> <duration_0.1s:u8>`, replies `00` with
+   `flags = 0x40`, also executes with `flags = 0x00`), but its `mode = 0x05`
+   targets differ by 180° on both axes from Pocket 4 Pro:
+   `yaw_0414 = wrap180(yaw_0405 + 180°)` (`180.0°` settles at `04/05`
+   `yaw = 0.0°`; `165.0°` settles at `yaw = -15.0°`) and
+   `pitch_0414 = -world_tilt` (`0.0°` settles at horizon `wtilt = 0.0°`,
+   `+15.0°` tilts down to `wtilt = -15.1°`, `-15.0°` tilts up to
+   `wtilt = +15.1°`, rather than Pocket 4 Pro's `180° - tilt`). Mode `0x04`
+   (`00 00 00 00 00 00 04 01`) stops an active timed move mid-travel
+   (**Accepted, Status, Live-tested**).
 
 | Action | Commands | Payload | Notes |
 | --- | --- | --- | --- |
@@ -93,6 +112,7 @@ Live-tested**):
 | Gimbal speed | `04/50` | `00 05 01 <00 Fast \| 01 Normal \| 02 Slow>` | GET `04/50 [01 04 05 06]` echoes params `04`, `05`, `06` (**Captured, Live-tested**) |
 | Stick (Pocket 3 compat) | `04/01` (flags `0x00`) | `<tilt u16-LE> 00 00 <pan u16-LE> 00 80 22 00` | 1024 ±550 encoding with **inverted tilt** (`< 1024` up, `> 1024` down) and **always-unflipped pan** (`> 1024` CW / right in both facing states; do not swap on `04/27` or `±165°`); send one centered packet on release (**Live-tested**) |
 | Virtual joystick (Mimo native) | `04/0C` (flags `0x00`) | `<yaw_vel:i16-LE> <roll_vel:i16-LE> <pitch_vel:i16-LE> 81 00` | ~17 Hz while dragged, clamped to `±300` (`0xFED4`..`0x012C`); `+pitch_vel` tilts up (`-@20` increases), `+yaw_vel` increases `@4` pan; release sends `00 00 00 00 00 00 81 00` (**Captured, Status**) |
+| Timed angle move | `04/14` (flags `0x00` or `0x40`) | `<yaw:i16-LE> <roll:i16-LE> <pitch:i16-LE> 05 <dur_0.1s:u8>` | Replies `00` with `flags = 0x40`; `yaw = wrap180(yaw_0405 + 180°)` and `pitch = -world_tilt` (`0°` horizon, `+15°` down, `-15°` up); stop mid-move with `00 00 00 00 00 00 04 01` (**Accepted, Status, Live-tested**) |
 
 ## ActiveTrack (`02/A6`, `02/A5`, `02/89`)
 
