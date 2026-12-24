@@ -137,7 +137,9 @@ import OpenCineDJIApple
             [Exclusion(entry: blocked.entryID, reason: .rejected(.recordingStateUnknown))])
         let context = MultiviewRecordContext(session: session)
         XCTAssertFalse(context.canConfirm)
-        XCTAssertEqual(context.refusal, "Waiting for a camera's record state.")
+        let expected = MultiviewRecordContext(plan: strict)
+        XCTAssertFalse(expected.refusal?.isEmpty ?? true)
+        XCTAssertEqual(context.refusal, expected.refusal)
         XCTAssertFalse(session.canRecordTogether)
 
         let subset = RecordPlan.make(

@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Prepare iOS Simplified Chinese translations for review. The language is not enabled yet.
+
 - Mac: the module runs optimized for Mac, so text and controls show at normal Mac size instead of
   the whole window scaled to 77 %. In the dock the picture is centred below the status row with no
   dark band above it, a window stays at least 800 by 600, and the scroll wheel steps ISO, shutter,

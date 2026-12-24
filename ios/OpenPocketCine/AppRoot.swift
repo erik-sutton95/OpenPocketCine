@@ -139,8 +139,8 @@ final class AppModel {
         return NearbyCardCopy(
             name: FoundCameraIdentity.listTitle(advertisedName: camera.name, modelName: model),
             subtitle: FoundCameraIdentity.listSubtitle(advertisedName: camera.name, modelName: model)
-                + (verified == false ? " · unverified" : ""),
-            status: "Needs approval on the camera")
+                + (verified == false ? String(localized: " · unverified") : ""),
+            status: String(localized: "Needs approval on the camera"))
     }
 
     /// The saved cameras: the shared document `OpenPocketCine.Cameras`, merged on every launch
@@ -1094,17 +1094,17 @@ private struct WatcherRecordConfirmation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .confirmationDialog(
-                model.session.status.isRecording ? "Stop recording?" : "Start recording?",
+                model.session.status.isRecording ? String(localized: "Stop recording?") : String(localized: "Start recording?"),
                 isPresented: $model.watcherRecordConfirm,
                 titleVisibility: .visible
             ) {
                 Button(
-                    model.session.status.isRecording ? "Stop" : "Start",
+                    model.session.status.isRecording ? String(localized: "Stop") : String(localized: "Start"),
                     role: model.session.status.isRecording ? .destructive : nil
                 ) {
                     model.confirmWatcherRecording()
                 }
-                Button("Cancel", role: .cancel) {
+                Button(String(localized: "Cancel"), role: .cancel) {
                     model.watcherRecordRequest = nil
                     model.watcherRecordDelivery = nil
                     model.watcherRecordAdmission = nil
