@@ -5,6 +5,14 @@ unless a row lists an exception. GPU backends, Bluetooth stacks, and OS APIs may
 diverge. Shipping a one-platform operator-visible change without a row here is
 incomplete.
 
+## Simplified Chinese (review only)
+
+The iOS app translations in `ios/Translations` are review files, not a
+shipped language. They depend on the shared Swift catalogs and an updated
+OpenCine pin. Android resources are reviewed separately in OpenCine #585.
+Shared controls use the same terminology where the behavior matches;
+permission prompts and system settings follow each platform.
+
 ## Teleprompter
 
 Both shells use OpenCine's retained script owner for the in-app Paste, TXT,

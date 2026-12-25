@@ -1,3 +1,4 @@
+import OpenCineAppKit
 import Observation
 import OpenCineCore
 import OpenCineHostedTestSupport
@@ -110,18 +111,18 @@ import OpenCineDJIApple
         tile.cameraAddress = "192.0.2.41"
         tile.failureMessage = "Could not restore preview. Tap Reconnect to try again."
         tile.onStatus?(.opening)
-        XCTAssertEqual(tile.status, "Connecting normal preview")
+        XCTAssertEqual(tile.status, MultiviewCopy.connectingPreview)
         XCTAssertNil(tile.controlHost, "Opening is not yet control")
         tile.onStatus?(.controlling)
         XCTAssertEqual(tile.controlHost, "192.0.2.41", "The session records the address it opened")
         XCTAssertNil(tile.failureMessage)
-        XCTAssertEqual(tile.status, "Connecting normal preview")
+        XCTAssertEqual(tile.status, MultiviewCopy.connectingPreview)
         tile.onStatus?(.awaitingPicture)
-        XCTAssertEqual(tile.status, "Waiting for video")
+        XCTAssertEqual(tile.status, MultiviewCopy.waitingForVideo)
         tile.onStatus?(.live)
-        XCTAssertEqual(tile.status, "Live · Video mode")
+        XCTAssertEqual(tile.status, MultiviewCopy.live)
         tile.onStatus?(.reconnecting)
-        XCTAssertEqual(tile.status, "Reconnecting…")
+        XCTAssertEqual(tile.status, MultiviewCopy.reconnecting)
     }
 
     func testChangingNetworkClearsUnrelatedPassword() {

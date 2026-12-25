@@ -13,7 +13,7 @@ typealias CaptureReadoutGesture = CaptureSheetReadoutGesture<AppModel>
 
 extension CaptureLists {
     static let nativeIsoHopHelp =
-        "On: switching D-Log ↔ D-Log2 hops ISO to that curve's starred native if you were still on native. Off: keep the ISO you set."
+        String(localized: "On: switching D-Log ↔ D-Log2 hops ISO to that curve's starred native if you were still on native. Off: keep the ISO you set.")
 }
 
 extension CaptureQuickSnapshot {

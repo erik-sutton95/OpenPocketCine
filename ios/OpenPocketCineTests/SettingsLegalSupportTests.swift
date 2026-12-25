@@ -141,7 +141,7 @@ import XCTest
     func testPrivacyReadsTheSharedReliabilityParagraph() throws {
         guard case .text(let privacy) = MonitorLegalDocuments.app.privacy else { return XCTFail("privacy is bundled text") }
         XCTAssertTrue(privacy.contains(MonitorSettingsCopy.reliabilityReportsPrivacy))
-        XCTAssertTrue(privacy.contains("install identifier"))
+        XCTAssertTrue(privacy.contains("install identifier") || privacy.contains("安装标识"))
     }
 
     func testAMissingBundledPageSaysSoInsteadOfShowingAnEmptyPage() async throws {
