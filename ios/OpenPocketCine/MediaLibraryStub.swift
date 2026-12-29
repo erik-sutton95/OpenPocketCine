@@ -10,6 +10,12 @@ import OpenPocketViewCore
 import SwiftUI
 import UIKit
 
+extension ColorMode {
+    var localizedMediaLabel: String {
+        self == .normal ? String(localized: "Normal") : label
+    }
+}
+
 enum MediaClipPresentation {
     static let resolutionLevels = MonitorMediaResolutionLevel.standard.filter { $0.minimumWidth <= 3840 && $0.minimumWidth != 2880 }
 }
@@ -37,13 +43,14 @@ struct MediaLibraryView: View {
         MonitorOperatorCatalogScreen(library: library,
             brand: session.connectedCamera?.name ?? "OpenPocketCine", safeArea: safeArea,
             sourceAvailable: isLive, operations: operations,
-            colorChoices: ColorMode.allCases.map { .init(id: String($0.rawValue), label: $0.label) },
+            colorChoices: ColorMode.allCases.map { .init(id: String($0.rawValue), label: $0.localizedMediaLabel) },
             resolutionLevels: MediaClipPresentation.resolutionLevels,
             facts: { record in
                 let file = session.libraryFile(record)
                 return .init(resolution: file.resolution, byteCount: file.sizeBytes,
                     durationSeconds: file.durationSeconds, dateKey: file.dateKey,
-                    colorLabel: record.facts.color.flatMap(UInt8.init).flatMap { ColorMode(rawValue: $0) }?.label, progress: session.mediaDownloadProgress[file.path])
+                    colorLabel: record.facts.color.flatMap(UInt8.init).flatMap { ColorMode(rawValue: $0) }
+                        .map { $0.localizedMediaLabel }, progress: session.mediaDownloadProgress[file.path])
             }, begin: { session.beginMediaBrowse() }, refresh: { session.refreshMedia() }, close: dismiss,
             open: { presented = $0 }, share: { records, token in
                 guard library.isCurrent(token) else { return }

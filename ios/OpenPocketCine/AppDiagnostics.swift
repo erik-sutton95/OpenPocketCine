@@ -84,16 +84,15 @@ enum DiagnosticsSendCopy {
     /// The control note after the compact summary is copied (Share Diagnostics or a screenshot).
     static func copiedNote(environment: String = AppDiagnostics.host.environment) -> String {
         isTestFlight(environment)
-            ? "Diagnostics copied. Paste into TestFlight feedback"
-            : "Diagnostics copied. Send them to \(supportEmail) or a GitHub issue"
+            ? String(localized: "Diagnostics copied. Paste into TestFlight feedback")
+            : String(localized: "Diagnostics copied. Send them to \(supportEmail) or a GitHub issue")
     }
 
     /// The Share Diagnostics help on the Settings Support card.
     static func shareHelp(environment: String = AppDiagnostics.host.environment) -> String {
         isTestFlight(environment)
             ? MonitorSettingsCopy.shareDiagnostics
-            : "Saves a report with connection events, warnings, and crashes. No name, location, or "
-                + "Wi-Fi password. Email it to \(supportEmail) or attach it to a GitHub issue."
+            : String(localized: "Saves a report with connection events, warnings, and crashes. No name, location, or Wi-Fi password. Email it to \(supportEmail) or attach it to a GitHub issue.")
     }
 }
 
