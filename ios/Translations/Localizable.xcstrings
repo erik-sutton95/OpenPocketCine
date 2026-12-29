@@ -1,0 +1,892 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    " · unverified" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · 未验证"
+          }
+        }
+      }
+    },
+    "%@ isn't D-Log or D-Log2." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”不是 D-Log 或 D-Log2 素材。"
+          }
+        }
+      }
+    },
+    "%@ joins this iPhone’s hotspot “%@”. Turn on Personal Hotspot and Allow Others to Join (Settings or Control Center), then tap Connect." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 将连接本机的个人热点“%@”。请在“设置”或控制中心打开个人热点，开启“允许其他人加入”，再轻点“连接”。"
+          }
+        }
+      }
+    },
+    "Before pairing, turn off DJI Frame Tap and force quit DJI Mimo." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配对前，请关闭 DJI Frame Tap 并强制退出 DJI Mimo。"
+          }
+        }
+      }
+    },
+    "Bluetooth is not ready yet. Try again in a moment." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝牙尚未就绪，请稍后重试。"
+          }
+        }
+      }
+    },
+    "Bluetooth is off. Turn it on in Control Center or Settings, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝牙已关闭。请在控制中心或“设置”中开启蓝牙，然后重试。"
+          }
+        }
+      }
+    },
+    "Camera did not enter playback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机未能进入回放模式。"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
+          }
+        }
+      }
+    },
+    "Change display mode" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换显示模式"
+          }
+        }
+      }
+    },
+    "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "监看界面采用炭灰色背景，搭配天蓝色点缀，减少片场反光。"
+          }
+        }
+      }
+    },
+    "Check first" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先检查"
+          }
+        }
+      }
+    },
+    "Choose one output curve for every selected D-Log or D-Log2 clip. Camera originals stay untouched." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对选中的 D-Log 或 D-Log2 片段应用同一条输出曲线，不会改变机内原片。"
+          }
+        }
+      }
+    },
+    "Connect" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connect the camera to list clips." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接相机后即可查看片段。"
+          }
+        }
+      }
+    },
+    "Could not delete that clip." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法删除该片段。"
+          }
+        }
+      }
+    },
+    "Could not download that clip." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法下载这个片段。"
+          }
+        }
+      }
+    },
+    "Could not list camera clips." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取相机上的片段列表。"
+          }
+        }
+      }
+    },
+    "Could not load that thumbnail." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法载入缩略图。"
+          }
+        }
+      }
+    },
+    "Could not open that clip." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法打开该片段。"
+          }
+        }
+      }
+    },
+    "Couldn't write the diagnostics report" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法写入诊断报告"
+          }
+        }
+      }
+    },
+    "Couldn’t connect over Camera Wi-Fi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法连接相机热点"
+          }
+        }
+      }
+    },
+    "Couldn’t connect over Wi-Fi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法通过 Wi-Fi 连接"
+          }
+        }
+      }
+    },
+    "DISP" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
+          }
+        }
+      }
+    },
+    "DISP 1 live" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示模式 1 · 实时监看"
+          }
+        }
+      }
+    },
+    "DISP 2 clean" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示模式 2 · 纯净画面"
+          }
+        }
+      }
+    },
+    "Diagnostics copied. Paste into TestFlight feedback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断信息已复制。请粘贴到 TestFlight 反馈中。"
+          }
+        }
+      }
+    },
+    "Diagnostics copied. Send them to %@ or a GitHub issue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "诊断信息已复制。请发送到 %@，或附在 GitHub 问题反馈中。"
+          }
+        }
+      }
+    },
+    "Exposure" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "曝光"
+          }
+        }
+      }
+    },
+    "Exposure, LUTs and scopes go live as soon as the video link is up." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图传连接成功后，即可使用曝光控制、LUT 和示波器。"
+          }
+        }
+      }
+    },
+    "HDR/HLG color mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HDR/HLG 色彩模式"
+          }
+        }
+      }
+    },
+    "If the camera shows Approve, tap it on that camera's screen. First-time pairing can wait up to 90 seconds." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果相机屏幕上出现“允许”，请轻点确认。首次配对可能需要等待，最长 90 秒。"
+          }
+        }
+      }
+    },
+    "Imported looks land here. Auto stays on Built-in or DJI." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入的 LUT 会显示在这里。“自动”模式只使用内置或 DJI 官方 LUT。"
+          }
+        }
+      }
+    },
+    "Input stops before the cube. Pull 1–2 after ETTR." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在套用 LUT 前调整监看曝光。采用向右曝光（ETTR）拍摄时，可在这里回调 1–2 档。"
+          }
+        }
+      }
+    },
+    "Leave the camera on. It brings up its own Wi-Fi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请保持相机开机，等待相机开启 Wi-Fi 热点。"
+          }
+        }
+      }
+    },
+    "Listing camera clips…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取相机中的片段…"
+          }
+        }
+      }
+    },
+    "Loading clip from camera…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取相机中的片段…"
+          }
+        }
+      }
+    },
+    "Lock monitor controls" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定监看控件"
+          }
+        }
+      }
+    },
+    "Look for an Approve / pairing prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请留意相机屏幕上的“允许”或配对提示"
+          }
+        }
+      }
+    },
+    "Needs a D-Log or D-Log2 clip. Rec.709 stays as-shot." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只转换 D-Log 和 D-Log2 片段，Rec.709 片段保持不变。"
+          }
+        }
+      }
+    },
+    "Needs approval on the camera" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在相机上确认配对"
+          }
+        }
+      }
+    },
+    "No clips on the camera." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机中没有片段。"
+          }
+        }
+      }
+    },
+    "Normal" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准"
+          }
+        }
+      }
+    },
+    "OK" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确定"
+          }
+        }
+      }
+    },
+    "Official DJI Rec.709 cube" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DJI 官方 Rec.709 转换 LUT"
+          }
+        }
+      }
+    },
+    "Official DJI looks for this color / camera" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适合当前相机和色彩模式的 DJI 官方 LUT"
+          }
+        }
+      }
+    },
+    "On 5.8 GHz that can take about a minute; we keep trying" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果相机使用 5.8 GHz 频段，可能要等约 1 分钟才能搜到相机 Wi-Fi。本机会自动重试。"
+          }
+        }
+      }
+    },
+    "On: switching D-Log ↔ D-Log2 hops ISO to that curve's starred native if you were still on native. Off: keep the ISO you set." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 D-Log 和 D-Log2 之间切换时，如果当前用的是原生 ISO，开启此项可自动切换到新曲线的原生 ISO。关闭后，ISO 保持不变。"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        }
+      }
+    },
+    "Open Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
+          }
+        }
+      }
+    },
+    "OpenPocketCine needs Bluetooth access to find the camera. Open Settings, turn on Bluetooth for OpenPocketCine, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找相机需要蓝牙权限。请在“设置”中允许 OpenPocketCine 使用蓝牙，然后重试。"
+          }
+        }
+      }
+    },
+    "OpenPocketCine needs Local Network access to reach the camera. Open Settings, turn on Local Network for OpenPocketCine, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接相机需要本地网络权限。请在“设置”中为 OpenPocketCine 开启“本地网络”，然后重试。"
+          }
+        }
+      }
+    },
+    "Pair from the home list. Settings does not start a new pair; that stays on Your cameras." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要配对新相机，请返回首页的相机列表。这里只能管理已保存的相机。"
+          }
+        }
+      }
+    },
+    "Playback is open on the camera. Close to return to live view." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机正在回放。退出回放即可恢复实时画面。"
+          }
+        }
+      }
+    },
+    "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pocket 通过蓝牙配对，再使用相机自身的 Wi-Fi 传输 HEVC。此版本尚不支持 USB-C、热点或 HDMI 采集。"
+          }
+        }
+      }
+    },
+    "Prevents accidental camera and View Assist changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定相机控件和辅助显示设置，防止误触"
+          }
+        }
+      }
+    },
+    "Reliability verification" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可靠性验证"
+          }
+        }
+      }
+    },
+    "Report a problem" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "反馈问题"
+          }
+        }
+      }
+    },
+    "Request a feature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "功能建议"
+          }
+        }
+      }
+    },
+    "Return to Multiview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回多机位画面"
+          }
+        }
+      }
+    },
+    "Saves a report with connection events, warnings, and crashes. No name, location, or Wi-Fi password. Email it to %@ or attach it to a GitHub issue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存一份包含连接记录、警告和崩溃信息的报告，不含姓名、位置或 Wi-Fi 密码。请将报告发到 %@，或附在 GitHub 问题反馈中。"
+          }
+        }
+      }
+    },
+    "Source Code" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "源代码"
+          }
+        }
+      }
+    },
+    "Start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始"
+          }
+        }
+      }
+    },
+    "Start recording?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要开始录制吗？"
+          }
+        }
+      }
+    },
+    "Still looking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仍在查找"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
+          }
+        }
+      }
+    },
+    "Stop recording?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要停止录制吗？"
+          }
+        }
+      }
+    },
+    "Stop subject tracking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止主体追踪"
+          }
+        }
+      }
+    },
+    "Suggest an idea on GitHub Discussions. Needs a GitHub account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录 GitHub 后，即可在讨论区提出功能建议。"
+          }
+        }
+      }
+    },
+    "Tap it on the camera screen" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在相机屏幕上轻点确认"
+          }
+        }
+      }
+    },
+    "Terms of Use" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用条款"
+          }
+        }
+      }
+    },
+    "That clip cannot be deleted from here." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在此处删除该片段。"
+          }
+        }
+      }
+    },
+    "The camera color mode selects D-Log, D-Log2, D-Log M, Rec.709, or HLG automatically. CineStop paints five stops around 18% gray, read through the camera's log curve: dark green −2, yellow-green −1, gray at 18%, light pink +1 (skin), soft yellow +2 (upper skin limit). Red is clipped and violet is crushed; other shadows are flat dark gray and other highlights flat light gray. Video paints video-level IRE stripes (green 41–48, pink 61–70, red clip) over luminance grayscale. IRE paints six video-level zones over luminance grayscale: purple crush, blue near-black, green 18% gray, pink one stop over, yellow near clip, red clip. On log, Video and IRE read the camera's Rec.709 look (709) or the raw signal (LOG), set under Read. Limits paints only shadow and highlight warnings, leaving other colors untouched. D-Log M uses a direct 0–100 signal scale. Its gray guide and CineStop stops are Pocket 3 estimates, not calibrated sensor limits. Use IRE for signal measurements on other D-Log M cameras." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "伪色会根据相机的色彩模式，自动选用 D-Log、D-Log2、D-Log M、Rec.709 或 HLG。\n\nCineStop：按相机的 Log 曲线，以 18% 灰为基准显示五个曝光档位。深绿为 −2 档，黄绿为 −1 档，灰色为 18% 灰，浅粉为 +1 档（肤色），淡黄为 +2 档（肤色上限）。红色表示高光溢出，紫色表示暗部死黑。其余暗部显示为深灰，高光显示为浅灰。\n\n视频：在灰度画面上用色带标示 IRE 电平。绿色为 41–48，粉色为 61–70，红色表示高光溢出。\n\nIRE：在灰度画面上标出六个亮度区间。紫色为暗部死黑，蓝色为接近黑场，绿色为 18% 灰，粉色为高于中灰 1 档，黄色为接近过曝，红色为高光溢出。\n\n拍摄 Log 时，可在“信号来源”中选择让“视频”和 IRE 按相机的 Rec.709 画面（709）或原始信号（LOG）判断曝光。\n\n限值：只标出暗部和高光警示，其他区域保留原色。\n\nD-Log M 直接使用 0–100 的信号刻度。中灰参考值和 CineStop 档位是基于 Pocket 3 的估算值，并非经过校准的传感器极限。使用其他 D-Log M 相机测量信号时，请选 IRE。"
+          }
+        }
+      }
+    },
+    "The camera did not answer over its Wi-Fi. Turn off DJI Frame Tap and force quit DJI Mimo on every phone near the camera, pause any VPN or ad blocker, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机没有响应 Wi-Fi 连接请求。请关闭 DJI Frame Tap，在相机附近的所有移动设备上强制退出 DJI Mimo，再暂停 VPN 或广告拦截工具后重试。"
+          }
+        }
+      }
+    },
+    "The camera didn't respond in time. Check Bluetooth, turn off DJI Frame Tap and force quit DJI Mimo on every phone near the camera, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机响应超时。请检查蓝牙连接，关闭 DJI Frame Tap，并在相机附近的所有移动设备上强制退出 DJI Mimo，然后重试。"
+          }
+        }
+      }
+    },
+    "The camera ended the connection. Turn off DJI Frame Tap and force quit DJI Mimo on every phone near the camera, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机已主动断开连接。请关闭 DJI Frame Tap，并在相机附近的所有移动设备上强制退出 DJI Mimo 后重试。"
+          }
+        }
+      }
+    },
+    "The camera is not ready to pair again yet. Force quit DJI Mimo on every phone near the camera, wait a few seconds, then try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "相机暂时无法重新配对。请在相机附近的所有移动设备上强制退出 DJI Mimo，稍等几秒再试。"
+          }
+        }
+      }
+    },
+    "This clip is not cached on the phone." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这个片段还没缓存到本机。"
+          }
+        }
+      }
+    },
+    "Turn off DJI Frame Tap and force quit DJI Mimo on every phone near the camera. Make sure the camera is on and activated, then move closer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请关闭 DJI Frame Tap，并在相机附近的所有移动设备上强制退出 DJI Mimo。确认相机已开机并激活，再将本机靠近相机。"
+          }
+        }
+      }
+    },
+    "Turn off Personal Hotspot, then try again. While it is on, this iPhone cannot join the camera Wi-Fi." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先关闭个人热点再重试。开启个人热点时，本机无法连接相机 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "Turn on Personal Hotspot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启个人热点"
+          }
+        }
+      }
+    },
+    "Turn the camera on and keep the phone nearby. Pocket and Nano both appear. Choose the one you want." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请开启相机并靠近本机，再从列表中选择要连接的 Pocket 或 Nano。"
+          }
+        }
+      }
+    },
+    "Unlock monitor controls" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁监看控件"
+          }
+        }
+      }
+    },
+    "We read the camera's network over Bluetooth, then join its Wi-Fi for you." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本机会通过蓝牙读取相机的网络信息，再自动连接相机 Wi-Fi。"
+          }
+        }
+      }
+    },
+    "Where the BLE → Wi-Fi → datalink handshake is right now." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看蓝牙、Wi-Fi 和数据连接各阶段的进度。"
+          }
+        }
+      }
+    },
+    "legal.appPrivacy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenPocketCine talks to your Osmo Pocket over Bluetooth and the camera's own Wi-Fi. The app has no account. Automatic error reports are optional and off by default.\n\nOpenCapture is the data controller. Privacy or deletion requests: support@openpocketcine.app.\n\n%@\n\nReporting a problem yourself\nReport a problem sends your description and any optional reply email to OpenCapture through Sentry when you tap Send report. Technical details are included only if you choose them and can be reviewed first. You can choose up to three photos or screenshots and review or remove them before sending. Selected images are resized and re-encoded without original filenames or location metadata. Only share images you have permission to send; no images are attached automatically. This one-off submission does not enable automatic reports. Unsent reports stay privately on this phone, expire after 7 days (removed when the app next runs), wait until you leave camera Wi-Fi, and can be removed before delivery. Do not include passwords or other sensitive information in your message. You can decline the first-launch prompt and enable automatic reports later in System.\n\nWhat stays on this phone\n• Saved camera names and last SSID. The camera Wi-Fi password is stored in the iOS Keychain on this phone only.\n• Operator preferences such as Keep Screen Awake and the last LUT look.\n• Imported .cube files you choose to open.\n\nWhat never leaves the phone\n• Live HEVC, DUML telemetry, and pairing traffic stay on the local link. We do not operate a cloud.\n\nThird parties\n• Apple (or Google) may process permission prompts and OS diagnostics under their own policies. TestFlight or Play betas may send crash reports to the developer under Apple or Google terms.\n• Frame.io is optional. If this build is configured and you sign in, clips you pick upload device → Adobe. The token stays in the on-device Keychain.\n• Saving a clip or using the share sheet is something you start. Apple or the app you pick then handles that file.\n• AF-C face boxes are computed on this phone from the live preview. Face geometry is not uploaded.\n• The source is at github.com/erik-sutton95/OpenPocketCine.\n\nThe full privacy policy is https://openpocketcine.app/privacy/"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenPocketCine 通过蓝牙和相机自身的 Wi-Fi 与 Osmo Pocket 通信。App 无需注册账号。自动错误报告由你选择是否开启，默认关闭。\n\n数据控制者为 OpenCapture。如有隐私问题或需要删除数据，请联系 support@openpocketcine.app。\n\n%@\n\n主动反馈问题\n在“反馈问题”中轻点“发送报告”后，你填写的问题描述和选填的回复邮箱会通过 Sentry 发送给 OpenCapture。只有在你选择附上技术信息时，这些信息才会一并发送，发送前可先查看。你可以选取最多三张照片或截屏，发送前可查看或移除。所选图片会调整大小并重新编码，去掉原文件名和位置信息。请只分享你有权发送的图片。App 不会自动附上图片。\n\n单次提交不会开启自动报告。未发送的报告只保存在本机的私有存储空间内，离开相机 Wi-Fi 后才会发送，发送前可删除。报告在 7 天后过期，下次运行 App 时会自动清除。请勿在描述中填写密码或其他敏感信息。你可以在首次启动时拒绝发送自动报告，之后再到 App 内的“操作设置”→“系统”中开启。\n\n保存在本机的数据\n• 已保存的相机名称和上次连接的 Wi-Fi 名称（SSID）。相机的 Wi-Fi 密码仅保存在本机的 iOS 钥匙串中。\n• 操作偏好设置，例如是否保持屏幕常亮、上次使用的 LUT 效果。\n• 你选择打开并导入的 .cube 文件。\n\n仅在本地传输的数据\n• HEVC 实时画面、DUML 遥测数据和配对通信只经本地连接传输。我们不运营云服务。\n\n第三方服务\n• Apple 或 Google 可能会根据各自的政策处理权限请求和系统诊断信息。TestFlight 或 Google Play 测试版可能会根据相应条款向开发者发送崩溃报告。\n• Frame.io 为可选服务。如果当前版本已配置该服务且你已登录，你选择的片段会从设备直接上传至 Adobe。访问令牌保存在本机钥匙串中。\n• 保存或分享片段由你主动发起，随后由 Apple 或你选择的 App 处理文件。\n• AF-C 人脸框由本机根据实时预览画面计算生成，不会上传人脸几何信息。\n• 源代码：github.com/erik-sutton95/OpenPocketCine。\n\n完整隐私政策：https://openpocketcine.app/privacy/"
+          }
+        }
+      }
+    },
+    "legal.appTerms" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenPocketCine is free software under the Apache License 2.0. You may use, modify, and share it under that license.\n\nThis is an unofficial field monitor. It is not affiliated with, endorsed by, or supported by DJI. \"DJI\", \"Osmo\", and \"Osmo Pocket\" are trademarks of SZ DJI Technology Co., Ltd., used only to identify the cameras the app can talk to.\n\nReverse-engineered protocol behavior can be incomplete or wrong. Do not rely on this app as the only way to start or stop a take. Record from the camera body until those commands are proven.\n\nThe software is provided on an \"AS IS\" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND. See LICENSE in the repository.\n\nBy using the app you agree to follow the Code of Conduct when participating in the project."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenPocketCine 是按 Apache 许可证 2.0 版发布的自由软件。你可以按该许可证的条款使用、修改和分享本软件。\n\n这是一款非官方的现场监看工具，与 DJI 没有关联，也未获 DJI 认可或支持。“DJI”“Osmo”和“Osmo Pocket”是深圳市大疆创新科技有限公司的商标，此处仅用于指明 App 支持的相机。\n\n通过逆向工程了解的协议行为可能不完整或有误。请勿仅依赖本 App 开始或停止录制。在确认这些指令可靠之前，请使用相机机身上的录制键。\n\n本软件按“原样”提供，不附带任何形式的保证或条件。详见代码仓库中的 LICENSE 文件。\n\n使用本 App 即表示你同意在参与项目时遵守行为准则。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

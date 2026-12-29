@@ -1,3 +1,4 @@
+import MonitorUI
 import OpenCineCameraControls
 import OpenCineAppKitApple
 import AVFoundation
@@ -219,7 +220,7 @@ struct PocketPlaybackLook: Equatable, Sendable {
         let transfer = model.monitorTransfer ?? model.assist.monitorColorMode.map(MonitorTransfer.init)
         return .init(availability: availability,
             progress: model.session.mediaDownloadProgress[file.path],
-            colorLabel: model.session.shotColor(for: file)?.label,
+            colorLabel: model.session.shotColor(for: file).map { $0.localizedMediaLabel },
             transfer: transfer,
             clipByte: transfer.map { model.frameSamples.exposureCeiling.clipByte(transfer: $0) },
             bufferedThroughSeconds: presentation.bufferedThroughSeconds(record: record, owner: owner))

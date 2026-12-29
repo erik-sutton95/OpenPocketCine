@@ -13,9 +13,9 @@ import OpenCineFrameIOApple
 /// Operator-facing Settings help. Never name a sister app or another camera brand.
 enum SettingsHelpCopy {
     static let currentTransport =
-        "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build."
+        String(localized: "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build.")
     static let themeHelp =
-        "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set."
+        String(localized: "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set.")
 }
 
 
@@ -80,7 +80,7 @@ struct SettingsRootView: View {
                 keepAwake: .init(value: Bindable(model).keepScreenAwake, help: MonitorSettingsCopy.keepScreenAwake),
                 input: .init(remoteShutter: .volumeButtons(enabled: Bindable(model).remoteShutterEnabled)),
                 motion: motion),
-            display: .init(hdr: .init(value: Bindable(model).hdrDisplay, help: MonitorSettingsCopy.hdrPanel(cameraMode: "HDR/HLG color mode")),
+            display: .init(hdr: .init(value: Bindable(model).hdrDisplay, help: MonitorSettingsCopy.hdrPanel(cameraMode: String(localized: "HDR/HLG color mode"))),
                 sections: availableDisplay),
             cache: .init(source: cache,
                 cacheOriginals: .init(value: Bindable(model).cacheFullResolution, help: MonitorSettingsCopy.cacheFullResolution),
@@ -101,13 +101,13 @@ struct SettingsRootView: View {
     private var link: MonitorSettingsLinkSource {
         .init(transport: model.isLive ? "BLE + Wi-Fi active" : "Not connected",
             transportHelp: SettingsHelpCopy.currentTransport, phase: model.session.phase.label,
-            phaseHelp: "Where the BLE → Wi-Fi → datalink handshake is right now.", network: model.session.joinedSSID.flatMap { $0.isEmpty ? nil : $0 },
+            phaseHelp: String(localized: "Where the BLE → Wi-Fi → datalink handshake is right now."), network: model.session.joinedSSID.flatMap { $0.isEmpty ? nil : $0 },
             networkHelp: "SSID joined for this session. The password stays in the iOS Keychain on this phone.",
             signalBars: model.session.liveSignalBars, saved: model.savedCameras.map { camera in
                 let network = camera.lastSSID
                 return .init(id: camera.id, name: camera.displayName,
                     detail: camera.modelName + (network.map { " · \($0)" } ?? ""), network: network)
-            }, savedHelp: "Pair from the home list. Settings does not start a new pair; that stays on Your cameras.",
+            }, savedHelp: String(localized: "Pair from the home list. Settings does not start a new pair; that stays on Your cameras."),
             processing: .init(upscaler: Binding(get: { FeedUpscaleSwitch.shared.upscaler },
                 set: { FeedUpscaleSwitch.shared.upscaler = $0 })))
     }
@@ -175,9 +175,9 @@ struct SettingsRootView: View {
             unavailableHelp: MonitorSettingsCopy.automaticReportsUnavailable,
             sourceHelp: MonitorSettingsCopy.sourceHelp(app: "OpenPocketCine"), termsHelp: MonitorSettingsCopy.termsHelp(app: "OpenPocketCine"),
             model: model.settingsSupport, actions: model.settingsSupportActions, links: [featureRequestLink].compactMap { $0 }, privacy: nil,
-            source: browserDestination("settings.source", "Source Code", OpenPocketCineLinks.source),
-            terms: browserDestination("settings.terms", "Terms of Use", OpenPocketCineLinks.terms),
-            reportTitle: "Report a problem", reportActionTitle: "Open", diagnosticsHelp: DiagnosticsSendCopy.shareHelp(),
+            source: browserDestination("settings.source", String(localized: "Source Code"), OpenPocketCineLinks.source),
+            terms: browserDestination("settings.terms", String(localized: "Terms of Use"), OpenPocketCineLinks.terms),
+            reportTitle: String(localized: "Report a problem"), reportActionTitle: String(localized: "Open"), diagnosticsHelp: DiagnosticsSendCopy.shareHelp(),
             report: { model.isProblemReportPresented = true },
             shareReport: { AnyView(MonitorActivityShareSheet(items: [$0])) },
             deleteStoredReports: { AppDiagnostics.incidents.deleteStoredIncidents {} },
@@ -185,9 +185,9 @@ struct SettingsRootView: View {
             supportEmail: "support@openpocketcine.app", legal: .settings)
     }
     private var featureRequestLink: MonitorSettingsSupportLink? {
-        browserDestination("settings.featureRequest", "Request a feature", OpenPocketCineLinks.featureRequest).map {
-            .init(destination: $0, help: "Suggest an idea on GitHub Discussions. Needs a GitHub account.",
-                actionTitle: "Open", accessibilityLabel: "Request a feature")
+        browserDestination("settings.featureRequest", String(localized: "Request a feature"), OpenPocketCineLinks.featureRequest).map {
+            .init(destination: $0, help: String(localized: "Suggest an idea on GitHub Discussions. Needs a GitHub account."),
+                actionTitle: String(localized: "Open"), accessibilityLabel: String(localized: "Request a feature"))
         }
     }
     private func browserDestination(_ id: String, _ title: String, _ url: URL?) -> MonitorSettingsBrowserDestination? {
