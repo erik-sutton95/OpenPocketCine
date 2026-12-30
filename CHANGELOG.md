@@ -42,6 +42,7 @@ The operator-facing iOS and Android lists are in the
 
 ### Added
 
+- iOS: share a clip as Original, High, Medium or Low, with the size shown first.
 - On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
   Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
   preset while the camera is idle. Long-press Voice to choose which commands to allow in
@@ -82,6 +83,10 @@ The operator-facing iOS and Android lists are in the
 
 ### Changed
 
+- iOS and Android: Share is one page with Send to, Look, Quality and File details. As shot is the
+  default. On iPhone and iPad the last look and quality are remembered.
+- iOS and Android: the second download of an open clip is called Saving full quality and shows its
+  progress in the player.
 - iOS and Android: false color and zebra take turns, so turning one on turns the other off.
 - iOS and Android: peaking has a 0 to 100% sensitivity slider instead of three steps, and a Mono
   background switch. iOS also adds Yellow.
@@ -92,6 +97,11 @@ The operator-facing iOS and Android lists are in the
 
 ### Fixed
 
+- iOS and Android: on shared Wi-Fi or a hotspot, clips are requested at the camera's real address.
+  A camera that does not share its files there gets a notice in Media with a way back to its own
+  Wi-Fi, instead of a long wait. Untested on hardware.
+- iOS: sharing never encodes a clip again without saying so, and a baked LUT keeps the clip's bit
+  rate, 10-bit picture, audio and timecode.
 - iOS and Android: TimeLapse starts and stops from the app on the Nano, Pocket 4 and Pocket 4 Pro,
   in Live View and in Multiview. The app sent these cameras the video command, which they ignore in
   TimeLapse. Untested on hardware.
