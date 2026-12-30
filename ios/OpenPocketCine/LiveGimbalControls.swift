@@ -47,6 +47,8 @@ extension AppModel: TeachRepeatHost {
 
     var motionCapabilities: MotionCapabilities? { session.connectedModel?.motion }
     var teachSessionID: ObjectIdentifier? { session.datalink.map(ObjectIdentifier.init) }
+    /// The datalink sends the newest target in its own slot, so every sample may replace the last.
+    var teachTargetInterval: TimeInterval { 0.02 }
 
     var teachFeedback: GimbalWaypoint? {
         guard gamepadCanDrive, !headTrackingEnabled, !session.isTrackingActive,

@@ -598,7 +598,6 @@ class AppModel(
                 liveGimbalPanel == LiveGimbalPanel.EDITOR && connectedCameraId == key
             override val maxZoom get() = drive.maxZoom
             override val zoomReceivedAt get() = drive.zoomReceivedAt
-            override val intervalMs = 50L
             override suspend fun prepareFacing(selfie: Boolean) = drive.prepareFacing(selfie)
             override suspend fun feedback() = drive.feedback()
             override suspend fun aim(target: GimbalWaypoint, zoom: Double?) = drive.aim(target, zoom)

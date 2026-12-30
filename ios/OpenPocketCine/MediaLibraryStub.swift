@@ -83,6 +83,7 @@ struct MediaLibraryView: View {
                     MediaPlayerView(opening: request).environment(model)
                 }
             }
+            .coveredBySharePopup(deliveryFiles != nil)
             .overlay { MonitorOperatorDeliveryChrome(model: model.delivery.lifetime, scope: .surface, remoteDisplayName: "Frame.io") }
             .overlay {
                 if let deliveryFiles {
