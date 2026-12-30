@@ -453,9 +453,12 @@ Must match across shells. Do not keep a second copy in `ANDROID.md`.
   the atom is missing. Opening LUT in playback does not restamp Auto from the
   live SET — including disconnected library clips (no camera `inPlayback`
   flag). `nclx` stays Rec.709 for log.
-  iOS Share Bake LUT nests Bake exposure (on by default). Share **Convert
-  log** is exclusive with Bake LUT (off by default; D-Log ↔ D-Log2 only).
-  Share card hugs; max height 520 dp so portrait Back stays off the status bar.
+  Share is one page on both apps: Send to (Share, Save to Photos, Frame.io on
+  iOS), Look, Quality and File details, which stay closed until asked for. Look
+  is one choice: As shot (the default), LUT baked in with Bake exposure under it
+  (on by default), or Convert log (D-Log ↔ D-Log2 only). The last Look and
+  Quality come back. Android shares the unchanged original and says so.
+  Share card hugs; max height 520 dp so it stays off the status bar.
 - Floating chrome follows the reference tint RGB `(20,22,24)`: 0.52 compact,
   0.62 expanded, 0.82 info and 0.86 delivery. Text and icons use tighter,
   darker local black shadows, independently of the plate tint. Readout
@@ -1165,12 +1168,25 @@ staying latched at 3×.
 ### Log conversion export (iOS)
 
 Share **Convert log** chooses one **Output curve** (D-Log or D-Log2) for the
-whole selection. Already-matching clips are copied or remuxed. Unknown profiles
+whole selection. Already-matching clips are copied at Original. Unknown profiles
 remain eligible until the original file is read; non-log clips are skipped.
 Actual conversion applies the technical cube to encoded values without sRGB
 color matching and rewrites the embedded QuickTime shot-color key to the
 destination curve while retaining other metadata. Ordinary Bake LUT keeps its
 existing display-color path. Android continues to share the original.
+
+### Share quality (iOS)
+
+**Original** is the camera file, byte for byte, in its own container. Choosing
+another format only moves the same streams into it; a clip that does not fit
+there is reported, never encoded again on its own. **High** keeps the full size
+at about the clip's bit rate, **Medium** halves the bit rate, and **Low** fits
+1080p at 12 Mbps (18 Mbps above 30 fps) or less. A baked LUT or converted log is
+always encoded, so Original is not offered there. Encoded files are HEVC and a
+10-bit clip stays 10-bit; frame rate, color tags, timecode and audio carry over.
+The panel shows the size, exact for Original and an estimate otherwise. Read-back
+tests cover every level on generated clips; real camera takes on an iPhone still
+need physical verification. Android has no exporter yet.
 
 Synthetic video export regressions cover pixels, both curve directions, embedded
 metadata, and unchanged source files. The original toggle was tried on an iPhone;
@@ -1361,9 +1377,9 @@ uses the Settings/Media Back control, consistent rounded action buttons and
 inset header actions. Assist inspectors reserve the full cutout clearance for
 their navigation tabs. Video framing and playback transport remain unchanged.
 
-Share lists Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as noninteractive Coming soon destinations. These rows do not
-start authentication, exports or uploads. Existing destinations retain their
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in one quiet Coming later line. It does not start authentication,
+exports or uploads. Existing destinations retain their
 current behavior. Simulator UI checks passed both landscape orientations and
 portrait, centered camera-home bounds, 54 pt Back, on-screen header actions,
 cutout-clear assist tabs, scrolling future destinations and return from Share
@@ -1983,7 +1999,7 @@ unfinished.
 
 ### Pocket shared native export owner
 
-iOS original copy/transcode, LUT baking, preset fallback, export progress,
+iOS original copy and encoding, LUT baking, quality levels, export progress,
 readability and metadata sidecars now belong to `MonitorMediaExporter`.
 The app retains Documents/exports, filename extension rules, original error
 cases and the D-Log/D-Log2 cube and embedded shot-color metadata policy.

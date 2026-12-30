@@ -84,21 +84,12 @@ final class MediaLibraryTests: XCTestCase {
         XCTAssertEqual(1440 / 3840.0, 0.375, accuracy: 0.0001)
     }
 
-    func testExportPresetKeepsFourKNot720p() {
-        let compatible = [
-            AVAssetExportPresetHEVCHighestQuality,
-            AVAssetExportPreset1280x720,
-            AVAssetExportPresetHighestQuality,
-        ]
-        XCTAssertEqual(
-            MonitorMediaExporter.exportPreset(bakingLUT: true, compatible: compatible),
-            AVAssetExportPresetHEVCHighestQuality)
-        XCTAssertEqual(
-            MonitorMediaExporter.exportPreset(bakingLUT: false, compatible: compatible),
-            AVAssetExportPresetPassthrough)
-        XCTAssertNotEqual(
-            MonitorMediaExporter.exportPreset(bakingLUT: true, compatible: compatible),
-            AVAssetExportPreset1280x720)
+    /// Every level except Low keeps the camera's own picture size.
+    func testOnlyLowMakesTheFourKPictureSmaller() {
+        for quality in [MediaExportQuality.original, .high, .medium] {
+            XCTAssertEqual(quality.rasterSize(width: 3840, height: 2160).width, 3840)
+        }
+        XCTAssertEqual(MediaExportQuality.low.rasterSize(width: 3840, height: 2160).width, 1920)
     }
 
     func testExportProgressMapsTheSessionBand() {
@@ -148,8 +139,14 @@ final class MediaLibraryTests: XCTestCase {
             MonitorClipDelivery.filename(for: file, configuration: config),
             "DJI_20260814125250_0034_D.mov")
         config.bakeLUT = false
-        XCTAssertEqual(MonitorClipDelivery.filename(for: file, configuration: config), file.filename)
+        XCTAssertEqual(
+            MonitorClipDelivery.filename(for: file, configuration: config), "DJI_20260814125250_0034_D.mov",
+            "A clip rewrapped as MOV is named MOV")
+        XCTAssertEqual(
+            MonitorClipDelivery.filename(for: file, configuration: MonitorClipDelivery.defaultConfiguration()),
+            file.filename)
         var exposure = MonitorClipDelivery.defaultConfiguration()
+        exposure.look = .lut
         XCTAssertTrue(exposure.bakeLUTExposure)
         let baked = MonitorClipDelivery.metadata(
             for: file, configuration: exposure, lutName: "Auto · D-Log2 → Rec.709",
@@ -180,6 +177,7 @@ final class MediaLibraryTests: XCTestCase {
                 for: file, configuration: config, transform: .dLog2ToDLog),
             "DJI_20260814125250_0034_D.dlog.mov")
         config.convertLog = false
+        config.keepsSourceFormat = true
         XCTAssertEqual(
             MonitorClipDelivery.filename(
                 for: file, configuration: config, transform: .dLogToDLog2),

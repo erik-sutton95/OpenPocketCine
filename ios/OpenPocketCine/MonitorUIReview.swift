@@ -114,6 +114,10 @@ import OpenCineDJIApple
             model.assist.mirror = false
             model.assist.configureTool = nil
             model.assist.clean = false
+            // Share remembers the last look and quality: start every review from the defaults.
+            let delivery = MonitorDeliveryPreferences()
+            delivery.look = nil
+            delivery.quality = nil
             // The palette ranks tools by persisted use: start every review from the first-run order.
             model.assistToolUsage = MonitorToolUsage()
             WaveformAssist.store.options = .default

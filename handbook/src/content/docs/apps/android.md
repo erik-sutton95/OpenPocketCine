@@ -731,11 +731,14 @@ conversion cube. See the
 Movies/OpenPocketCine. If Android cannot prepare a file for sharing, the app
 shows an error. Camera originals remain unchanged.
 
+Share always sends the camera file unchanged and says so under **Quality**.
+Smaller versions, baked LUTs and converted log are on iPhone only for now.
+
 ### Upcoming share destinations
 
-Share shows Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as **Coming soon**. These destinations are previews of planned
-support and cannot be selected yet. Use the available destinations to share now.
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in a **Coming later** line. They cannot be selected yet. Use the
+available destinations to share now.
 
 ### On-screen joystick feel
 
