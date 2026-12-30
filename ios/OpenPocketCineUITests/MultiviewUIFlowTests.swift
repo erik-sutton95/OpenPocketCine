@@ -254,6 +254,8 @@ final class MultiviewUIFlowTests: SharedAppUITestCase {
         capture("multiview-clean-recovery")
         recovery.tap()
         XCTAssertTrue(app.buttons["Reconnect"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["Reconnect"].isEnabled, "An active recovery retains ownership")
+        // A repair that runs on and on must never lock the operator in with it.
+        XCTAssertTrue(app.buttons["Reconnect"].isEnabled, "Reconnect replaces a running repair")
+        XCTAssertTrue(app.buttons["Remove camera"].isEnabled, "Remove stays available during a repair")
     }
 }
