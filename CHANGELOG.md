@@ -121,8 +121,13 @@ The operator-facing iOS and Android lists are in the
   TimeLapse. Untested on hardware.
 - iOS and Android: a record start that had to be sent twice no longer shows "camera rejected that
   value" while the camera is already recording.
-- Android: in landscape, the View Assist tool panels keep their options clear of the Settings,
-  Media, DISP and record buttons.
+- Android: the View Assist tool panels open on the left, as on iOS, clear of the Settings, Media,
+  DISP and record buttons.
+- iOS and Android: in portrait, the View Assist tool panels end above the record row, so their last
+  options can be reached.
+- iOS and Android: Phone Control follows the phone at the gimbal's own speed, as head tracking
+  does. It was held to 45° a second, and a quick turn ended it. A phone held still now rests the
+  gimbal. Untested on hardware.
 - iOS Multiview uses the camera mode for TimeLapse start and stop and recognizes shutter
   refusals. A previous link's recovery can no longer restart the active connection (#739).
 - iOS: opening Settings from a Multiview tile in Live View now shows the page and lets you
@@ -130,7 +135,7 @@ The operator-facing iOS and Android lists are in the
 - iOS checks unfinished Multiview cleanup for the selected camera when reconnecting over
   Camera Wi-Fi, so an interrupted LAN session can restore the camera access point (#745).
 - iOS: the whole Record all control in Multiview can be tapped, and nothing behind the open share
-  popup takes touches.
+  popup, in playback or in Media, takes touches or is read by VoiceOver.
 
 ## [1.0.0] - 2026-12-01
 
