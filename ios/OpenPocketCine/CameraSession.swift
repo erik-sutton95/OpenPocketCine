@@ -1812,7 +1812,7 @@ final class CameraSession {
     }
 
     /// Explicit start or stop. Callers go through `control`, which checks the reported
-    /// state first. SuperNight / Low-Light is video. Pocket 3 TimeLapse uses `0x02/0x01`.
+    /// state first. SuperNight / Low-Light is video. TimeLapse uses `0x02/0x01`.
     /// The rec button stays disabled (`controlBusy`) until the ACK or the
     /// `rec_state` telemetry confirms — record must never lie.
     func setRecording(_ start: Bool, onStage: (@MainActor (ControlWireEvent) -> Void)? = nil) {
@@ -1830,7 +1830,7 @@ final class CameraSession {
             mode: mode, model: connectedCamera?.model, isRecording: !start)
         controlBusy = true
         let name: String
-        if connectedCamera?.model.isPocket3 == true, mode?.usesShutterTriggerOnPocket3 == true {
+        if mode?.usesShutterTrigger == true {
             name = start ? "TimeLapse" : "Stop"
         } else {
             name = start ? "Record" : "Stop"

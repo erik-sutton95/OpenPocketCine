@@ -37,8 +37,8 @@ model was not recorded. Android physical verification remains pending.
 | `0x02/0x80` | active-store + playback bit | unsolicited |
 | `0x09/0xa8` | **live-view enable** | starts pktType-0x02 video. Pocket `rcv=0x08`; Nano and Action 6 `rcv=0x41` |
 | `0x02/0x09` | **Nano live gate** | Mimo `00…03` with enable, `00…04` on stop. ACK `00`. Pocket unused |
-| `0x02/0x02` | **record start/stop** | `[01]` start / `[00]` stop (Osmosis Nano; Pocket 4 uses `rcv=0x01`) |
-| `0x02/0x01` | **photo shutter** | Pocket 3 ordinary Photo `[01]`; Pocket 4 Pro SuperPhoto `[0F]`, Live Photo `[01]`, countdown cancel `[00]` ([survey](../../devices/pocket-4-pro/photo/#storage-and-shutter)); `d9` in Video mode |
+| `0x02/0x02` | **record start/stop** | `[01]` start / `[00]` stop (Osmosis Nano; Pocket 4 uses `rcv=0x01`). Not for TimeLapse, which starts and stops on `0x02/0x01` |
+| `0x02/0x01` | **photo shutter, TimeLapse** | TimeLapse start `[01]` / stop `[00]`: captured on Pocket 3 and Action 6, used for every body. Pocket 3 ordinary Photo `[01]`; Pocket 4 Pro SuperPhoto `[0F]`, Live Photo `[01]`, countdown cancel `[00]` ([survey](../../devices/pocket-4-pro/photo/#storage-and-shutter)); `d9` in Video mode |
 | `0x02/0xE1` | **shooting mode** | sparse enum — do not enumerate. Pocket 4 Pro Photo `[17]`, Live Photo `[4D]`, Slow Motion `[00]` ([survey](../../devices/pocket-4-pro/)) |
 | `0x02/0x12` | **photo format** | Pocket 4 Pro `[00/04][01/03]`: Standard/SuperPhoto and 16:9/1:1 ([survey](../../devices/pocket-4-pro/photo/#modes-and-aspect-ratios)) |
 | `0x02/0x16` | **photo storage** | Pocket 4 Pro `[00]` RAW, `[01]` JPEG, `[02]` JPEG+RAW |

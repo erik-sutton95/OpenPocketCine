@@ -71,10 +71,6 @@ class Action6SupportTest {
             CaptureShutterPolicy.CaptureKind.SHUTTER_TRIGGER,
             CaptureShutterPolicy.captureKind(CameraCommands.SHOOT_TIMELAPSE, action6),
         )
-        assertEquals(
-            CaptureShutterPolicy.CaptureKind.VIDEO_RECORD,
-            CaptureShutterPolicy.captureKind(CameraCommands.SHOOT_TIMELAPSE, "Osmo Pocket 4"),
-        )
     }
 
     @Test fun favoriteIsTheFifteenByteAction6Body() {

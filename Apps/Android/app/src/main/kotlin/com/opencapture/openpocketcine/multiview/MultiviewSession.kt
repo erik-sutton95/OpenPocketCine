@@ -15,6 +15,7 @@ import com.opencapture.opencine.dji.dji
 import com.opencapture.opencine.dji.SharedWiFi
 import com.opencapture.opencine.dji.restoreCameraWiFiWithRetry
 import com.opencapture.opencine.dji.DjiNative
+import com.opencapture.opencine.dji.RecordCommand
 import com.opencapture.opencine.dji.StationJoin
 import android.content.Context
 import android.os.SystemClock
@@ -171,6 +172,8 @@ class MultiviewSession(
         val scopeBus = com.opencapture.opencine.runtime.ScopeSampleBus()
         val inspectorPreview = com.opencapture.opencine.runtime.InspectorPreviewPipeline(
             scopeBus, { com.opencapture.opencine.runtime.NativeGlBackend.create(it) }, "OpcTileInspector")
+        /** Opcode key of the last record command sent, where its reply arrives. */
+        private var recordReplyKey = 0
         /** Record-only control port on this tile's own link (MULTI-02); see [MultiviewTileControl]. */
         internal val controlPort = MultiviewTileControl(
             state = ::recordState,
@@ -180,14 +183,15 @@ class MultiviewSession(
                     false
                 } else {
                     lastCommandAt = SystemClock.elapsedRealtime()
-                    withContext(Dispatchers.IO) {
-                        endpoint.sendCommand(if (start) DjiNative.CMD_RECORD_START else DjiNative.CMD_RECORD_STOP)
-                    }
+                    // TimeLapse starts and stops on the shutter opcode and answers there too.
+                    val command = RecordCommand.of(start, settings.shootingMode)
+                    recordReplyKey = command.replyKey
+                    withContext(Dispatchers.IO) { endpoint.sendCommand(command.kind, command.extra) }
                     true
                 }
             },
             reply = { since ->
-                responses[RECORD_KEY]?.takeIf { it.second >= since }?.first?.let {
+                responses[recordReplyKey]?.takeIf { it.second >= since }?.first?.let {
                     it.payload.size == 1 && it.payload[0].toInt() == 0
                 }
             },
@@ -1039,7 +1043,6 @@ class MultiviewSession(
     companion object {
         const val LIVE_STATUS = "Live · Video mode"
         private const val IDENTITY_KEY = (0x07 shl 8) or 0x07
-        private const val RECORD_KEY = (0x02 shl 8) or 0x02
         private const val STATION_OPEN_MS = 15_000L
         private const val SUBSCRIBE_SETTLE_MS = 150L
     }
