@@ -10,7 +10,16 @@ import com.opencapture.opencine.runtime.MonitorMediaStreamPump
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.Socket
 import java.util.concurrent.TimeUnit
+import javax.net.SocketFactory
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -19,10 +28,24 @@ import okhttp3.Response
  * completion at an observed length; the integration owns storage candidates and retry. */
 object MediaTransfer {
     const val MAX_RAM_BYTES: Long = 8L * 1024 * 1024
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    /** Binds each new socket to the network the connected camera is on; set by the media owner. */
+    @Volatile var bindSocket: ((Socket) -> Unit)? = null
+    private val sockets = object : SocketFactory() {
+        override fun createSocket(): Socket = Socket().also { bindSocket?.invoke(it) }
+        override fun createSocket(host: String, port: Int): Socket =
+            createSocket().apply { connect(InetSocketAddress(host, port)) }
+        override fun createSocket(host: InetAddress, port: Int): Socket =
+            createSocket().apply { connect(InetSocketAddress(host, port)) }
+        override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int): Socket =
+            createSocket().apply { bind(InetSocketAddress(localHost, localPort)); connect(InetSocketAddress(host, port)) }
+        override fun createSocket(host: InetAddress, port: Int, localHost: InetAddress, localPort: Int): Socket =
+            createSocket().apply { bind(InetSocketAddress(localHost, localPort)); connect(InetSocketAddress(host, port)) }
+    }
+    private val client: OkHttpClient = OkHttpClient.Builder().socketFactory(sockets)
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS)
         .writeTimeout(15, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS)
         .followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
+    private val question: OkHttpClient = client.newBuilder().callTimeout(3, TimeUnit.SECONDS).build()
     private val pump = MonitorMediaStreamPump()
 
     suspend fun stream(url: String, expected: Long?, sink: MediaByteSink): MediaTransferReceipt =
@@ -44,6 +67,24 @@ object MediaTransfer {
             if (error is DJIMediaHTTPError || sink.size == 0) throw error
         }
         return sink.bytes()
+    }
+
+    /**
+     * The status of one file, headers only: a single byte is asked for, and a server that sends the
+     * whole file anyway is closed. Three seconds in all, so an address where nothing answers is
+     * known quickly.
+     */
+    suspend fun status(url: String): Int = suspendCancellableCoroutine { continuation ->
+        val call = question.newCall(Request.Builder().url(url).header("Accept", "*/*").header("Range", "bytes=0-0").get().build())
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) { if (continuation.isActive) continuation.resumeWithException(e) }
+            override fun onResponse(call: Call, response: Response) {
+                val code = response.code
+                response.close()
+                if (continuation.isActive) continuation.resume(code)
+            }
+        })
     }
 
     private suspend fun transfer(source: MonitorMediaReadSource, expected: Long?, sink: MediaByteSink,

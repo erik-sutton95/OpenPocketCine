@@ -152,6 +152,12 @@ drag sideways to select a range. Hold a clip to sweep in any direction, includin
 near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
 
+Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
+the app asks the camera once whether it hands out its files there. If it does not, a notice
+at the top of Media says so, a tap on a clip gives the reason at once, and **Use Camera
+Wi-Fi** reconnects over that setup when it is saved. Browsing, favorites, delete and
+clips already on this phone keep working.
+
 Media retains favorites, cache state,
 playback assists and the existing delivery actions. Cached availability refreshes
 as files finish downloading. In Operator Setup → Storage, **Local Media Cache**
@@ -453,14 +459,17 @@ space after rotation or resizing, including saved positions. Long-press a View A
   cached clip, so it still binds when the camera is disconnected. A **Proxy**
   tag means only the 720p sidecar is on the phone — connect to share the
   original. Storage **Full Resolution Caching** (on by default) also caches
-  the original when you open a clip. Proxies download incrementally to disk
-  to keep the interface responsive. LUT bake on export can include the
-  LUT exposure pull (Bake exposure under Bake LUT; on by default).
-  Convert log (off by default, exclusive with Bake LUT) offers an **Output
+  the original when you open a clip. The proxy plays while it does, and the
+  player and the gallery both show **Saving full quality** with its progress
+  and speed. Proxies download incrementally to disk
+  to keep the interface responsive. **Share** opens one page: where to send
+  the clips, the look, the quality, and the file details last. A baked LUT can
+  include the LUT exposure pull (Bake exposure; on by default).
+  Convert log offers an **Output
   curve** choice: D-Log or D-Log2 for the whole selection. Clips already on
   that curve keep their pixels; other log clips are converted and tagged with
   the destination curve. This is a technical transform, not a look.
-  Camera originals stay untouched. Rec.709 stays Bake LUT; D-Log M is not converted.
+  Camera originals stay untouched. For Rec.709 bake a LUT; D-Log M is not converted.
 - Optional Frame.io upload when you add your own Adobe keys (Platform API v4)
 - Apple Watch companion: live preview, timecode, storage, camera battery,
   record / shutter. Preview works with AF-S and all image assists off, and
@@ -749,11 +758,28 @@ fix did not calibrate those controls. This limitation concerns exposure math,
 not the choice of the official D-Log M conversion cube. See the
 [D-Log M investigation](https://github.com/erik-sutton95/OpenPocketCine/blob/main/docs/pocket3-dlogm-curve.md).
 
+### Share quality
+
+A clip leaves as it was shot unless you ask for something else. Share remembers
+your last look and quality.
+
+- **Original** is the camera file, unchanged, in its own format. It is offered
+  for **As shot** only, because a baked LUT or converted log is a new picture.
+- **High** keeps the full picture size at about the clip's own bit rate.
+- **Medium** keeps the full size at about half the bit rate.
+- **Low** is 1080p, for sending and reviewing.
+
+The last three are encoded again as HEVC, and 10-bit clips stay 10-bit. Audio is
+copied. Share shows the size before you start: exact for Original, an estimate
+for the others. If a clip cannot be moved into the format you picked under **File
+details**, Share says so and leaves the clip alone; choose **Same as clip** to
+send the original.
+
 ### Upcoming share destinations
 
-Share shows Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as **Coming soon**. These destinations are previews of planned
-support and cannot be selected yet. Use the available destinations to share now.
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in a **Coming later** line. They cannot be selected yet. Use the
+available destinations to share now.
 
 ### On-screen joystick feel
 

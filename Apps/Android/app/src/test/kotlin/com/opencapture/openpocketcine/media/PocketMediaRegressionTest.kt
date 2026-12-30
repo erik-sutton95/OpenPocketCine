@@ -23,8 +23,8 @@ class PocketMediaRegressionTest {
 
     /** PAB-M-54: Full Resolution Caching pulls the original while a live clip plays. */
     @Test fun playbackCachesTheOriginalWhileLive() {
-        assertNotNull(playbackOriginalCache(isLive = true) {})
-        assertNull(playbackOriginalCache(isLive = false) {})
+        assertNotNull(playbackOriginalCache(reachable = true) {})
+        assertNull(playbackOriginalCache(reachable = false) {})
     }
 
     /** PIB-083 (Android twin), PAB-M-14: entry failure names playback; the camera's own gallery is named. */

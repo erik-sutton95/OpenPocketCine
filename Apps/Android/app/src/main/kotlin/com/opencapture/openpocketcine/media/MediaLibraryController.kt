@@ -10,7 +10,15 @@ import com.opencapture.opencine.dji.DjiAndroidMediaService
 import com.opencapture.opencine.dji.DjiAndroidMediaMutationSubmission
 import com.opencapture.opencine.dji.DjiCameraSession
 import com.opencapture.opencine.dji.DJIMediaCatalogRecordSource
+import com.opencapture.opencine.dji.DJIMediaHTTPError
 import com.opencapture.opencine.dji.DJIMediaHTTPSource
+import com.opencapture.opencine.dji.DJIMediaRouteAnswer
+import com.opencapture.opencine.dji.DjiAndroidMediaIdentity
+import com.opencapture.opencine.vocabulary.MediaRoute
+import com.opencapture.openpocketcine.diagnostics.DiagnosticCenter
+import com.opencapture.opencine.cameracontrols.MediaLibraryCopy
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import com.opencapture.opencine.media.CameraMediaService
 import com.opencapture.opencine.media.MediaCatalog
 import com.opencapture.opencine.media.*
@@ -39,6 +47,14 @@ class MediaLibraryController(
     private val session: DjiCameraSession,
     private val mediaService: (() -> CameraMediaService?) = { session.services.get<CameraMediaService>() },
     cacheOwner: MediaCache? = null,
+    /**
+     * Where this connection reaches the camera: its own access point, or where it answered on the
+     * network a Wi-Fi or Hotspot setup moved it onto. Every file request goes there.
+     */
+    private val fileRoute: () -> MediaRoute = {
+        session.stationHost?.takeIf { session.connectionSetup.movesCamera }?.let { MediaRoute(it) } ?: MediaRoute.CAMERA_SOFT_AP
+    },
+    private val fileStatus: suspend (String) -> Int = MediaTransfer::status,
 ) : MonitorMediaThumbnailSource {
     private val appContext = context.applicationContext
     private val cache = cacheOwner ?: MediaCache(
@@ -64,7 +80,9 @@ class MediaLibraryController(
         copy = pocketMediaLibraryCopy,
         catalogBase = MonitorMediaCatalogBase.FRESH_LISTING)
     private var galleryCover: DjiAndroidMediaGalleryCover? = null
-    private val httpSource = DJIMediaHTTPSource()
+    private val httpSource = DJIMediaHTTPSource { fileRoute() }
+    /** Moves when the answer to "does this camera serve its files here" changes ([holdsFiles]). */
+    private val fileAnswer = MutableStateFlow<DJIMediaRouteAnswer?>(null)
     private var released = false
     val downloadProgress: Map<String, Double> get() = library.state.value.hostProgress.mapKeys { it.key.rawValue }
     /** The running download's speed for [file], from the library's one rate source (OpenCine). */
@@ -81,11 +99,66 @@ class MediaLibraryController(
     val isLive: Boolean get() = session.phaseFlow.value == ConnectionPhase.LIVE
     private val browsing: Boolean get() = library.state.value.browsing
 
+    /** The camera was asked on this connection and does not serve its files here. */
+    val filesHeld: StateFlow<DJIMediaRouteAnswer?> get() = fileAnswer
+    val holdsFiles: Boolean
+        get() = httpSource.answer.let { it is DJIMediaRouteAnswer.Refused || it == DJIMediaRouteAnswer.NoAnswer }
+    /** A file request can go to the camera now, as far as this connection knows. */
+    val canReachFiles: Boolean get() = isLive && !holdsFiles
+    /** What the operator reads when a clip that is only on the camera cannot play here. */
+    val heldFilesReason: String? get() = MediaLibraryCopy.FILES_HELD_CLIP.takeIf { isLive && holdsFiles }
+
+    /** Share needs the original's bytes, Save too: while the camera holds its files, only an original on this phone shares. */
+    fun galleryAccess(file: MediaFile): MonitorMediaGalleryAccess =
+        if (isLive && holdsFiles) MonitorMediaGalleryAccess(download = false, share = isDownloaded(file)) else MonitorMediaGalleryAccess()
+
+    /**
+     * Whether the camera serves [file]'s bytes. Its own Wi-Fi answers at once; on another network the
+     * first caller asks it once (3 s, headers only) and later callers read the answer. A camera that
+     * is recording is not asked; the page asks again when it stops.
+     */
+    suspend fun servesFiles(file: MediaFile? = null): Boolean = withContext(Dispatchers.Main.immediate) {
+        val connection = session.mediaConnectionIdentity
+        if (!sameConnection(connection, askedConnection)) { httpSource.reset(); fileAnswer.value = null }
+        askedConnection = connection
+        if (!canReachFiles) return@withContext false
+        if (httpSource.answer == DJIMediaRouteAnswer.Served) return@withContext true
+        if (session.status.value.isRecording) return@withContext false
+        val state = library.state.value
+        val listed = library.binding != null && !fetchInProgress
+        val started = System.nanoTime()
+        val answer = httpSource.askWhetherServed(filesToAsk(file, state.records.map { it.payload }, listed), listed, usesSingleSdStorage,
+            ifCurrent = { !released && sameConnection(session.mediaConnectionIdentity, connection) }) { fileStatus(it.url) }
+        val kept = httpSource.answer
+        if (kept != null && kept != fileAnswer.value) {
+            fileAnswer.value = kept
+            val label = when (kept) {
+                DJIMediaRouteAnswer.Served -> "served"
+                is DJIMediaRouteAnswer.Refused -> "refused http=${kept.status}"
+                DJIMediaRouteAnswer.NoAnswer -> "no-answer"
+            }
+            DiagnosticCenter.log("info", "media", "camera-files",
+                "camera files on ${session.connectionSetup.name.lowercase()} $label in ${(System.nanoTime() - started) / 1_000_000} ms")
+        }
+        answer == DJIMediaRouteAnswer.Served && canReachFiles
+    }
+    private var askedConnection: DjiAndroidMediaIdentity? = session.mediaConnectionIdentity
+    private fun sameConnection(a: DjiAndroidMediaIdentity?, b: DjiAndroidMediaIdentity?): Boolean =
+        if (a == null || b == null) a === b else a.sameConnection(b)
+
+    /** The clip the caller wants, then the newest, middle and oldest listed ones. */
+    private fun filesToAsk(first: MediaFile?, records: List<MediaFile>, listed: Boolean): List<MediaFile> {
+        val files = listOfNotNull(first).toMutableList()
+        if ((listed || files.isEmpty()) && records.isNotEmpty()) files += listOf(records.first(), records[records.size / 2], records.last())
+        return files.distinctBy { it.path }
+    }
+
     fun file(record: MonitorMediaRecord<MediaFile>): MediaFile = record.payload.copy(isStarred = record.favorite)
     fun record(file: MediaFile): MonitorMediaRecord<MediaFile>? = library.record(DjiAndroidMediaAssets.asset(file).id)
 
     fun beginBrowse() {
         if (released) return
+        MediaTransfer.bindSocket = session::bindFileSocket
         library.close()
         galleryCover?.close()
         galleryCover = session.claimMediaGalleryCover()
@@ -155,7 +228,7 @@ class MediaLibraryController(
         }
         if (cached >= 0) return cached
         val storage = withContext(Dispatchers.Main.immediate) {
-            if (operation.isCurrent() && isLive) resolvedStorage(file) else null
+            if (servesFiles(file) && operation.isCurrent()) resolvedStorage(file) else null
         } ?: return -1
         return try {
             val range = QuickTimeKeys.tailRange(file.sizeBytes)
@@ -231,7 +304,7 @@ class MediaLibraryController(
     }
 
     override suspend fun ensureThumbnail(file: MediaFile): Unit = withContext(Dispatchers.Main.immediate) {
-        if (!isLive || thumbnailFile(file) != null) return@withContext
+        if (!canReachFiles || thumbnailFile(file) != null || !servesFiles(file)) return@withContext
         val operation = operation(file) ?: return@withContext
         val path = MediaHTTP.thumbnailPath(file)
         val storage = resolvedStorage(file)
@@ -249,9 +322,9 @@ class MediaLibraryController(
 
     /** A retained native thumbnail fallback has the same captured content/source admission. */
     suspend fun thumbnailBytes(file: MediaFile): ByteArray? = withContext(Dispatchers.Main.immediate) {
+        if (!servesFiles(file)) return@withContext null
         val operation = operation(file) ?: return@withContext null
-        if (!isLive) return@withContext null
-        val url = MediaHTTP.pathUrlString(file.storage, file.thumbPath)
+        val url = httpSource.url(file.storage, file.thumbPath)
         try { library.readHostThumbnail(operation.authority) {
             operation.requireCurrent()
             val bytes = MediaTransfer.bytes(url)
@@ -266,7 +339,10 @@ class MediaLibraryController(
     suspend fun download(file: MediaFile) = withContext(Dispatchers.Main.immediate) {
         val operation = operation(file) ?: return@withContext
         if (isDownloaded(file)) { library.completeHostTransfer(operation.authority, MediaRepresentationRole.ORIGINAL); return@withContext }
-        if (!isLive) { note = MediaOperatorCopy.CLIP_NOT_CACHED; return@withContext }
+        if (!servesFiles(file)) {
+            if (operation.isCurrent()) note = heldFilesReason ?: MediaOperatorCopy.CLIP_NOT_CACHED
+            return@withContext
+        }
         try {
             val destination = library.cacheHostFile(operation.authority, MonitorMediaLibraryIOPurpose.DOWNLOAD,
                 relative(cache.fileCache(cameraId, file)), transferPlan(file, MediaHTTP.deliveryPath(file), operation))
@@ -287,7 +363,8 @@ class MediaLibraryController(
     suspend fun cacheForPlayback(file: MediaFile): File? = withContext(Dispatchers.Main.immediate) {
         val operation = operation(file) ?: return@withContext null
         cache.localProxyFile(file, cameraId)?.let { return@withContext it }
-        if (isLive) {
+        val served = servesFiles(file)
+        if (served) {
             for (path in MediaHTTP.proxyPaths(file)) {
                 if (!operation.isCurrent()) return@withContext null
                 val destination = cache.playbackCache(cameraId, file, path)
@@ -302,7 +379,7 @@ class MediaLibraryController(
         }
         if (!operation.isCurrent()) return@withContext null
         cache.existingFile(cache.fileCache(cameraId, file))?.let { return@withContext it }
-        if (!isLive) return@withContext null
+        if (!served) return@withContext null
         try {
             val location = library.cacheHostFile(operation.authority, MonitorMediaLibraryIOPurpose.PLAYBACK,
                 relative(cache.playbackCache(cameraId, file, file.path)), transferPlan(file, file.path, operation))
@@ -334,7 +411,8 @@ class MediaLibraryController(
         val file = record.payload
         if (this.record(file)?.asset?.id != record.asset.id) return emptyList()
         val operation = operation(file) ?: return emptyList()
-        return pocketPlaybackCandidates(file, live = isLive,
+        // A camera that does not serve its files here is not asked again: the player says why at once.
+        return pocketPlaybackCandidates(file, live = canReachFiles,
             cached = { path -> cache.existingFile(cache.playbackCache(cameraId, file, path)) },
             download = { path, role ->
                 MonitorPlaybackCandidate.HostDownload(
@@ -359,6 +437,7 @@ class MediaLibraryController(
         operation: PocketMediaOperation, sink: MediaByteSink): MediaTransferReceipt =
         withContext(Dispatchers.Main.immediate) {
             operation.requireCurrent()
+            if (!servesFiles(file)) throw DJIMediaHTTPError.Timeout
             library.transferHostFile(operation.authority, sink, transferPlan(file, path, operation), appContext.cacheDir)
         }
 

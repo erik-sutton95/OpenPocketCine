@@ -50,7 +50,7 @@ struct MediaPhotoViewer: View {
             guard request.isCurrent(), session.isDownloaded(file), let url = session.localURL(for: file) else { return nil }
             return await MediaCellImageLoader.shared.downsampled(at: url, maxPixelSize: 4096)
         }, source: { request in
-            guard request.isCurrent(), session.canReachCameraMedia,
+            guard request.isCurrent(), session.canReachCameraFiles,
                 let bytes = await session.originalImageBytes(for: request.record.payload, ifCurrent: request.isCurrent) else { return nil }
             return await MediaCellImageLoader.shared.downsampled(data: bytes, maxPixelSize: 4096)
         })

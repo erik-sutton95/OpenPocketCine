@@ -9,6 +9,8 @@ import com.opencapture.opencine.vocabulary.MediaClipFormatting
 import com.opencapture.openpocketcine.AppModel
 import com.opencapture.openpocketcine.LocalMonitorGlass
 import com.opencapture.opencine.vocabulary.ConnectionPhase
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 
 @Composable
@@ -33,7 +35,21 @@ fun MediaLibraryScreen(model: AppModel, onClose: () -> Unit) {
         download = if (isLive) { { controller.download(it.payload) } } else null,
         delete = if (isLive) { { controller.delete(it.payload); Unit } } else null,
         favorite = { controller.toggleFavorite(it.payload) },
+        access = { controller.galleryAccess(it.payload) },
+        openNotice = { if (controller.isAvailableOffline(it.payload)) null else controller.heldFilesReason },
     )
+    // Asked once clips are listed, and again only for a new connection or after a recording stops.
+    val fileAnswer by controller.filesHeld.collectAsState()
+    val recording by remember(model) { model.session.chromeStatus.map { it.isRecording }.distinctUntilChanged() }.collectAsState(false)
+    val listed = isLive && state.records.isNotEmpty() && !controller.fetchInProgress
+    LaunchedEffect(controller, listed, recording, model.session.stationHost, fileAnswer) {
+        if (listed && !recording) controller.servesFiles()
+    }
+    // While the camera does not serve its files on this network, the page says so and how to play them.
+    val notice = if (isLive && fileAnswer != null && controller.holdsFiles) {
+        val action = model.useCameraWiFi()
+        MonitorMediaSourceNotice(MediaLibraryCopy.FILES_HELD_NOTICE, MediaLibraryCopy.USE_CAMERA_WIFI.takeIf { action != null }, action)
+    } else null
     val colors = library.records(state.category).mapNotNull { it.facts.color?.toIntOrNull() }.distinct().sorted().mapNotNull { mode ->
         val label = com.opencapture.opencine.vocabulary.CameraCommands.colorLabel(mode,
             profile = model.labelProfile)
@@ -76,7 +92,7 @@ fun MediaLibraryScreen(model: AppModel, onClose: () -> Unit) {
                 if (library.isCurrent(token)) deliveryFiles = records.map { record -> controller.file(record) }
             }, dismiss = { deliveryFiles = null }),
             presentationChanged = { shown -> activity?.playbackHidesSystemNavigation = shown; activity?.updateSystemBars() },
-            host = mediaHost,
+            host = mediaHost, notice = notice,
             overlays = {
                 MediaDeliveryHost(files = deliveryFiles, controller = controller, onDismissPopup = { deliveryFiles = null },
                     onPresentationChange = { deliveryActive = it })

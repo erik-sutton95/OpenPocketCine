@@ -11,6 +11,7 @@ import com.opencapture.opencine.cameracontrols.MonitorOriginalDeliveryHost
 import com.opencapture.opencine.cameracontrols.MonitorOriginalDeliverySource
 import com.opencapture.opencine.vocabulary.MediaFile
 import com.opencapture.opencine.vocabulary.MediaHTTP
+import com.opencapture.opencine.vocabulary.MediaKind
 
 /** The app's gallery share namespace; the root chrome presents what a delivery run prepared. */
 val PocketMediaShare = MediaShare(album = "OpenPocketCine")
@@ -24,7 +25,7 @@ fun MediaDeliveryHost(
     val context = LocalContext.current.applicationContext
     val source = remember(controller) {
         MonitorOriginalDeliverySource(controller.library, controller::record,
-            fileFacts = { MonitorDeliveryFileFacts(it.filename, it.sizeBytes.takeIf { bytes -> bytes > 0 }) },
+            fileFacts = { MonitorDeliveryFileFacts(it.filename, it.sizeBytes.takeIf { bytes -> bytes > 0 }, isStill = it.kind == MediaKind.PHOTO) },
             connected = { controller.isLive },
             originals = MonitorDeliveryOriginalService(controller::isDownloaded,
                 acquire = controller::download, progress = { controller.downloadProgress[it.path] },

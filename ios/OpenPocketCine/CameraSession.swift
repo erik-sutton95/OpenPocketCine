@@ -382,6 +382,8 @@ final class CameraSession {
             uniquingKeysWith: { _, latest in latest })
     }
     var mediaIOCacheRevision: UInt64 = 0
+    /// Moves when the answer to "does this camera serve its files here" changes (`cameraHoldsFiles`).
+    var mediaFileAnswerRevision: UInt64 = 0
     var mediaCacheRevision: UInt64 { mediaIOCacheRevision &+ (mediaLibraryOwner?.cacheRevision ?? 0) }
     @ObservationIgnored let cameraMedia: CameraMedia
     /// Last tap-to-focus point in feed-normalized 0…1. Always drawn when not tracking.
@@ -578,6 +580,7 @@ final class CameraSession {
         self.subjectTrackingTiming = subjectTrackingTiming ?? .continuous
         self.cameraMedia = cameraMedia ?? CameraMedia()
         self.decoder = sharedDecoder ?? HevcDecoder()
+        self.cameraMedia.route = { [weak self] in self?.mediaRoute ?? .cameraSoftAP }
         if sharedDecoder != nil, controlsOnly {
             isMultiviewBorrowed = true
             isMultiviewControlsOnly = true
@@ -4769,6 +4772,7 @@ final class CameraSession {
     private func resetMediaSession(ifCurrent: () -> Bool) {
         guard ifCurrent() else { return }
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         guard ifCurrent() else { return }
         mediaLibraryOwner?.bind(nil)
         guard ifCurrent() else { return }
@@ -4780,6 +4784,7 @@ final class CameraSession {
     func clearMediaCache() async throws {
         let library = mediaLibrary
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         library.bind(nil)
         let token = library.actionToken
         try await cameraMedia.clearCache(cameraID: mediaCameraID, preservingCatalog: true)
@@ -4794,6 +4799,7 @@ final class CameraSession {
     func clearAllCamerasMediaCache() async throws {
         let library = mediaLibrary
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         library.bind(nil)
         let token = library.actionToken
         try await cameraMedia.clearAllCamerasCache()

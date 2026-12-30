@@ -200,6 +200,12 @@ drag sideways to select a range. Hold a clip to sweep in any direction, includin
 near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
 
+Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
+the app asks the camera once whether it hands out its files there. If it does not, a notice
+at the top of Media says so, a tap on a clip gives the reason at once, and **Use Camera
+Wi-Fi** reconnects over that setup when it is saved. Browsing, favorites, delete and
+clips already on this phone keep working.
+
 Media retains favorites, cache state,
 playback assists and the existing delivery actions.
 
@@ -501,7 +507,9 @@ window). Auto on a clip reads `com.dji.camera.ColorGammaSxS`
 from the original take like iOS — not the LRF/XRF sidecar (Rec.709 even
 for log). Shot color is stored with the cached clip. A **Proxy** tag means
 only the 720p sidecar is on the phone. Storage **Full Resolution Caching**
-matches iOS. Pocket 3 `/v2` is storage 0; the newest catalog page lists
+matches iOS: the proxy plays while the original comes down, and the player and
+the gallery both show **Saving full quality** with its progress and speed.
+Pocket 3 `/v2` is storage 0; the newest catalog page lists
 after a take even if enter-playback ACKs E0. Share/save is the original
 camera file — LUT bake, Bake exposure, and Convert log are iOS only.
 Sharing is unavailable on Android. Experimental **Multiview** opens from the grid
@@ -723,11 +731,14 @@ conversion cube. See the
 Movies/OpenPocketCine. If Android cannot prepare a file for sharing, the app
 shows an error. Camera originals remain unchanged.
 
+Share always sends the camera file unchanged and says so under **Quality**.
+Smaller versions, baked LUTs and converted log are on iPhone only for now.
+
 ### Upcoming share destinations
 
-Share shows Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as **Coming soon**. These destinations are previews of planned
-support and cannot be selected yet. Use the available destinations to share now.
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in a **Coming later** line. They cannot be selected yet. Use the
+available destinations to share now.
 
 ### On-screen joystick feel
 
