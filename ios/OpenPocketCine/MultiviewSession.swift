@@ -91,6 +91,11 @@ final class MultiviewSession {
             get { member.recovering }
             set { member.recovering = newValue }
         }
+        /// A repair long enough to show: the tile's copy and its editors follow this one.
+        var restoring: Bool {
+            get { member.restoring }
+            set { member.restoring = newValue }
+        }
         var checkForegroundDecoder = false
         var settings = CameraStatus()
         @ObservationIgnored var pose = GimbalStickMapping()
@@ -295,6 +300,12 @@ final class MultiviewSession {
             driver.onVideoDiscontinuity = { [weak tile, weak driver] in
                 guard let tile, let driver, tile.driver === driver else { return }
                 tile.decoder.noteCompressedDiscontinuity()
+                // A lost reference is repaired by the watchdog now, not up to a second later. The
+                // rest of this delivery runs first: it may carry the keyframe that repairs it.
+                Task { @MainActor [weak tile, weak driver] in
+                    guard let tile, let driver, tile.driver === driver else { return }
+                    tile.onReferenceLoss?()
+                }
             }
             driver.onAccessUnit = { [weak tile, weak driver] bytes in
                 guard let tile, let driver, tile.driver === driver else { return }
@@ -332,7 +343,7 @@ final class MultiviewSession {
                 decoderOutputExpected: decoder.nativeOutputExpected,
                 referenceRecoveryNeeded: decoder.referenceRecoveryNeeded,
                 secondsSinceLastIrap: decoder.lastIrapAt.map { now.timeIntervalSince($0) },
-                repairReady: decoder.isDisplayReady)
+                repairReady: decoder.isDisplayReady, keyframeFirst: true)
         }
 
         /// Readiness and an actual enable each get their own bounded window.
@@ -488,6 +499,9 @@ final class MultiviewSession {
             budget: MultiviewQualificationPolicy.budget,
             failureMessage: { djiConnectionFailureDescription($0, fallback: $0.localizedDescription) })
         coordinator.host = self
+        for (slot, tile) in tiles.enumerated() {
+            tile.onReferenceLoss = { [weak self] in self?.coordinator.checkPicture(slot: slot) }
+        }
     }
 
     private func slot(_ tile: Tile) -> Int {

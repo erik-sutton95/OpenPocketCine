@@ -949,6 +949,57 @@ final class LiveEnableDonorTests: XCTestCase {
         XCTAssertEqual(playbackExits(peer), 1)
     }
 
+    /// A lost packet costs a tile one keyframe request at once: no new decoder, no message, and
+    /// no second request for a loss right behind it.
+    func testATileAsksForOneKeyframeWhenAPictureIsLost() async throws {
+        let peer = try EndpointPinnedCamera()
+        let driver = DjiAppleDatalink.loopbackForTesting(port: try await peer.start())
+        let tile = MultiviewSession.Tile()
+        let model = CameraModel.resolve(modelId: 0x0022, name: "Osmo Pocket 4 Pro")
+        tile.camera = DjiAppleSighting(id: UUID(), name: "SIMULATED Osmo Pocket 4 Pro",
+            model: model, modelId: 0x0022)
+        tile.driver = driver
+        let host = DisplayLayerView(tile.decoder.displayLayer)
+        host.frame = CGRect(x: 0, y: 0, width: 64, height: 64)
+        host.layoutSubviews()
+        defer { tile.decoder.reset(); tile.close(); peer.stop() }
+        try await driver.open()
+        tile.bindPreviewInput(driver)
+        var reconnecting = 0
+        tile.onStatus = { if case .reconnecting = $0 { reconnecting += 1 } }
+        tile.onReferenceLoss = { _ = tile.repair(MultiviewRepairContext()) }
+        driver.startLiveView(receiver: model.liveViewEnableReceiver)
+        let enabled = await HostedCondition.wait { peer.snapshot.enables == 1 }
+        XCTAssertTrue(enabled)
+        XCTAssertTrue(peer.sendVideo([
+            HevcFixture.packet(0, HevcFixture.keyframe), HevcFixture.packet(1, HevcFixture.pFrame)]))
+        let picture = await HostedCondition.wait { tile.hasPicture && tile.decoder.isDisplayReady }
+        XCTAssertTrue(picture)
+        let generation = tile.decoder.sourceFrameGeneration
+
+        func lose(after frame: UInt8) -> Bool {
+            var skipped = HevcFixture.packet(frame, HevcFixture.pFrame)
+            skipped[18] = 1  // position 2 after position 0
+            return peer.sendVideo([
+                skipped, HevcFixture.packet(frame + 1, HevcFixture.pFrame),
+                HevcFixture.packet(frame + 2, HevcFixture.pFrame),
+            ])
+        }
+        XCTAssertTrue(lose(after: 1))
+        let asked = await HostedCondition.wait { peer.snapshot.enables == 2 }
+        XCTAssertTrue(asked, "The keyframe is asked for when the loss is seen")
+        XCTAssertTrue(tile.decoder.referenceRecoveryNeeded)
+        let seen = driver.accessUnits
+        XCTAssertTrue(lose(after: 3))
+        let delivered = await HostedCondition.wait { driver.accessUnits > seen }
+        XCTAssertTrue(delivered)
+        _ = tile.repair(MultiviewRepairContext())
+        await fence(driver, peer: peer)
+        XCTAssertEqual(peer.snapshot.enables, 2)
+        XCTAssertEqual(reconnecting, 0, "The last picture stays up without a message")
+        XCTAssertEqual(tile.decoder.sourceFrameGeneration, generation, "The decoder is kept")
+    }
+
     /// Intended owner contract whose original donor red is archived separately:
     /// borrowing a transport must never admit its own live repair.
     /// Direct public-body admission is tested; no claim about a natural UI trigger.

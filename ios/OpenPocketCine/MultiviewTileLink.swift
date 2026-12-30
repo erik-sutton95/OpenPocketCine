@@ -213,6 +213,18 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         }
         guard action != .none else { return .healthy }
         ControlLiveLog.line("multiview: repair action=\(action)")
+        if action == .requestKeyframe {
+            guard decoder.isPresentationReady, let camera else {
+                recovery = previousRecovery
+                return .handled
+            }
+            // Nothing broke: the last picture stays up, and the decoder takes the keyframe.
+            driver.startLiveView(receiver: camera.model.liveViewEnableReceiver)
+            pendingAssistHandoff = false
+            lastEnable = now
+            enableSends += 1
+            return .healthy
+        }
         onStatus?(.reconnecting)
         if action == .resendLiveViewEnable {
             guard decoder.isPresentationReady, let camera else {

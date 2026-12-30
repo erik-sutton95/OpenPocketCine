@@ -55,7 +55,7 @@ struct MultiviewTelemetryPresentation {
     @MainActor static func recordingStatus(_ tile: MultiviewSession.Tile) -> String {
         MultiviewTally.text(
             recording: tile.recordingActive, seconds: tile.settings.recordElapsedSec,
-            waiting: tile.recordingBusy, holding: tile.recovering,
+            waiting: tile.recordingBusy, holding: tile.restoring,
             failed: tile.failureMessage != nil)
     }
 
@@ -67,9 +67,9 @@ struct MultiviewTelemetryPresentation {
         }
         let assigned = session.tiles.filter { $0.camera != nil }
         guard !assigned.isEmpty else { return "Ready for your first camera" }
-        let recovering = assigned.filter { $0.recovering }.count
-        let live = assigned.filter { $0.hasPicture && !$0.recovering }.count
-        if recovering > 0 { return "\(live) live · \(recovering) reconnecting" }
+        let restoring = assigned.filter { $0.restoring }.count
+        let live = assigned.filter { $0.hasPicture && !$0.restoring }.count
+        if restoring > 0 { return "\(live) live · \(restoring) reconnecting" }
         if live != assigned.count { return "\(live) live · \(assigned.count) cameras" }
         let recording = assigned.filter { $0.recordingActive == true }.count
         if recording > 0 { return "\(recording) of \(assigned.count) recording" }

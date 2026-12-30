@@ -391,8 +391,15 @@ class MultiviewSession(
             inputOwner = decoder.claimInputOwner()
             val owner = inputOwner
             next.onVideoEpochChanged = { epoch -> decoder.advanceInputEpoch(owner, epoch) }
-            next.onReferenceDiscontinuity = { epoch -> decoder.noteReferenceDiscontinuity(owner, epoch) }
+            next.onReferenceDiscontinuity = { epoch ->
+                decoder.noteReferenceDiscontinuity(owner, epoch)
+                // A lost reference is repaired by the watchdog now, not up to a second later.
+                scope.launch { if (driver === next) onReferenceLoss?.invoke() }
+            }
         }
+
+        /** Asks the stage to run this tile's repair check now. */
+        var onReferenceLoss: (() -> Unit)? = null
 
         fun claimedInput(): Long = inputOwner
 
@@ -576,7 +583,15 @@ class MultiviewSession(
         // The camera stops video ~10 s after the last registration; this heartbeat is never
         // gated by UI or repair state.
         override suspend fun keepalive() {
-            driver?.let { driver -> withContext(Dispatchers.IO) { driver.keepalive() } }
+            driver?.let { driver ->
+                val packets = withContext(Dispatchers.IO) {
+                    driver.keepalive()
+                    driver.takePacketSequencing()
+                }
+                if (packets != null) {
+                    multiviewLog("feed: delivery tile=${index + 1} incomplete=${driver.droppedIncomplete} $packets")
+                }
+            }
         }
 
         override fun close() {
@@ -658,6 +673,8 @@ class MultiviewSession(
                 age(decoder.lastDecoderOutputAt)?.let { append(",\"lastDecoderOutputAge\":$it") }
                 append(",\"decoderOutputExpected\":${decoder.decoderOutputExpected}")
                 append(",\"referenceRecoveryNeeded\":${decoder.referenceRecoveryNeeded}")
+                age(decoder.lastIrapAt)?.let { append(",\"secondsSinceLastIrap\":$it") }
+                append(",\"keyframeFirst\":true")
                 append(",\"repairReady\":${decoder.isPresentationReady}")
                 append("}")
             }
@@ -691,8 +708,13 @@ class MultiviewSession(
             }
             if (action == "none") return MultiviewRepairStep.Healthy
             multiviewLog("multiview: repair action=$action snapshot=$json")
-            report(MultiviewLinkStatus.RECONNECTING)
             val camera = camera ?: return MultiviewRepairStep.Handled
+            if (action == "requestKeyframe") {
+                // Nothing broke: the last picture stays up, and the decoder takes the keyframe.
+                sendEnable(driver, camera)
+                return MultiviewRepairStep.Healthy
+            }
+            report(MultiviewLinkStatus.RECONNECTING)
             if (action == "resendLiveViewEnable") {
                 if (!decoder.isPresentationReady) return MultiviewRepairStep.Handled
                 sendEnable(driver, camera)
@@ -787,6 +809,7 @@ class MultiviewSession(
             clock = SystemClock::elapsedRealtime,
         )
         coordinator.host = screenHost
+        tiles.forEachIndexed { slot, tile -> tile.onReferenceLoss = { coordinator.checkPicture(slot) } }
     }
 
     /** The app model the screen shows this stage for (record confirmation, saved cameras). */

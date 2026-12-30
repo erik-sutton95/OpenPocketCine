@@ -3754,7 +3754,8 @@ final class CameraSession {
                 logFeedObserve(snap: snap, watchdog: action)
             }
             return
-        case .resendLiveViewEnable:
+        // This view repairs a lost reference in its decoder repair (`keyframeFirst` stays off).
+        case .resendLiveViewEnable, .requestKeyframe:
             gimbal.endStick(cancelMove: true)
             let line =
                 feedWatchdog.stallLogLine(snap) + " stickHeld=\(gimbal.stickHeld ? 1 : 0)"
