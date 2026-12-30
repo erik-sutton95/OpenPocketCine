@@ -105,6 +105,9 @@ The operator-facing iOS and Android lists are in the
   Hold and drag still trades places.
 - iOS and Android: Multiview brings a camera out of media mode by itself, and leaving Media no
   longer blocks the next live view.
+- iOS: closing a connection delivers its last commands first. The app closed the socket right
+  behind them, so the camera could stay in playback, keep a borrowed gimbal setting or finish a
+  move by itself. Untested on hardware.
 - iOS and Android: Remove and Reconnect stay available while a Multiview camera recovers, and
   Remove also cancels a connection.
 - iOS and Android: Multiview looks for a camera for up to a minute after it joins the Wi-Fi, and

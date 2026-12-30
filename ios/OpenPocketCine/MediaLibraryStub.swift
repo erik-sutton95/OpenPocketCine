@@ -76,6 +76,7 @@ struct MediaLibraryView: View {
                     cacheGrade: grade, localURL: context.cached?.originalURL, thumbnailURL: context.cached?.thumbnailURL,
                     isCurrent: context.isCurrent, onDuration: context.duration, source: { model.session })
             })
+            .coveredBySharePopup(deliveryFiles != nil)
             .fullScreenCover(item: $presented) { request in
                 if (request.record.facts.presentationKind ?? request.record.asset.kind) == .photo {
                     MediaPhotoViewer(opening: request, library: library, session: session).environment(model)
@@ -83,7 +84,6 @@ struct MediaLibraryView: View {
                     MediaPlayerView(opening: request).environment(model)
                 }
             }
-            .coveredBySharePopup(deliveryFiles != nil)
             .overlay { MonitorOperatorDeliveryChrome(model: model.delivery.lifetime, scope: .surface, remoteDisplayName: "Frame.io") }
             .overlay {
                 if let deliveryFiles {
