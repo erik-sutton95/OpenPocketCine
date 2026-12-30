@@ -101,6 +101,26 @@ final class MultiviewUIFlowTests: SharedAppUITestCase {
         }
     }
 
+    /// Hold and drag reorders tiles inside the strip that a swipe scrolls.
+    func testHoldAndDragTradesPlacesInTheStrip() {
+        app.launchEnvironment["OPV_UI_REVIEW_MULTIVIEW_COUNT"] = "4"
+        app.launch()
+        rotate(.landscapeLeft, settling: display)
+        let dragged = app.buttons["multiview.tile.1"]
+        let other = app.buttons["multiview.tile.2"]
+        XCTAssertTrue(dragged.waitForExistence(timeout: 10))
+        let start = dragged.frame
+        let target = other.frame
+        // The second drag puts the saved order back.
+        for (from, to) in [(start, target), (target, start)] {
+            dragged.press(forDuration: 0.8, thenDragTo: other)
+            expectation(
+                for: NSPredicate { _, _ in abs(dragged.frame.minY - to.minY) < 1 }, evaluatedWith: dragged)
+            waitForExpectations(timeout: 5)
+            XCTAssertEqual(other.frame.minY, from.minY, accuracy: 1)
+        }
+    }
+
     func testFocusedStripScrollsAndPromotesCameraWithoutMovingSystemControls() {
         app.launchEnvironment["OPV_UI_REVIEW_MULTIVIEW_COUNT"] = "4"
         app.launch()
