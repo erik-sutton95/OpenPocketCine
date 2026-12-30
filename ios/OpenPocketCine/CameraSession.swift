@@ -841,6 +841,13 @@ final class CameraSession {
         cameraReportedCapture = CameraStatus()
         // Before the link closes: do not leave the camera on Fast for the next session.
         gimbal.restorePrepNow()
+        // Nor in playback: it would refuse live view to the next session, on any phone.
+        if MediaLiveResume.exitsBeforeDisconnect(
+            browsing: isBrowsingMedia, inPlayback: status.inPlayback, recording: status.isRecording)
+        {
+            sendExitPlayback()
+            ControlLiveLog.line("media: disconnect, sent playback exit")
+        }
         cameraPathLease?.end()
         cameraPathLease = nil
         let outgoingIncidentSource = incidentSessionSource
@@ -3750,7 +3757,8 @@ final class CameraSession {
                 logFeedObserve(snap: snap, watchdog: action)
             }
             return
-        case .resendLiveViewEnable:
+        // This view repairs a lost reference in its decoder repair (`keyframeFirst` stays off).
+        case .resendLiveViewEnable, .requestKeyframe:
             gimbal.endStick(cancelMove: true)
             let line =
                 feedWatchdog.stallLogLine(snap) + " stickHeld=\(gimbal.stickHeld ? 1 : 0)"

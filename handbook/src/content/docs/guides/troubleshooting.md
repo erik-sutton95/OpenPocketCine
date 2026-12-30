@@ -191,6 +191,10 @@ fails it names the likely cause:
 - **"The camera could not join the Wi-Fi"**: check the password. WPA3-only
   networks refuse some cameras (Osmo Nano in testing); use **WPA2/WPA3** with
   **PMF optional**.
+- **"Osmo Nano could not join this Wi-Fi"** (or Osmo Action 6): the message names
+  the bands that camera has. Nano needs **2.4 GHz**, or 5 GHz on channels 149 to
+  165, with **WPA2**. Turn on 2.4 GHz for that network name, or set the 5 GHz
+  radio to one of those channels.
 - **"The camera joined the Wi-Fi, but this iPhone cannot reach it"**: the
   router keeps wireless devices apart. On Wi-Fi 7 routers turn off **MLO** for
   that network; a Pocket 4 Pro stayed unreachable from an iPhone 16 Pro Max

@@ -85,7 +85,7 @@ internal fun MultiviewSession.tileReadings(index: Int): MultiviewTileReadings? {
     val power = tile.control.current.power
     val readouts = multiviewTileReadouts(
         index, camera.name, camera.model.name, tile.settings, tile.timecodeReadout,
-        tile.recordingObservation?.first, tile.recordingBusy, tile.recovering, tile.hasPicture, tile.failureMessage,
+        tile.recordingObservation?.first, tile.recordingBusy, tile.restoring, tile.hasPicture, tile.failureMessage,
         power = power, colorFamily = camera.model.family, storage = tile.control.snapshots.value.storage,
     )
     return MultiviewTileReadings(

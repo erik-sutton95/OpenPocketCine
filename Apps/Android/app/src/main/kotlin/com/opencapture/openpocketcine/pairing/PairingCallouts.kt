@@ -21,6 +21,7 @@ import com.opencapture.opencine.core.RouteKind
 import com.opencapture.opencine.core.SavedCamera
 import com.opencapture.opencine.dji.CameraConnectionSetup
 import com.opencapture.opencine.dji.SharedWiFi
+import com.opencapture.opencine.dji.multicamSupport
 import com.opencapture.opencine.vocabulary.ConnectionPhase
 import com.opencapture.openpocketcine.AppModel
 import com.opencapture.openpocketcine.diagnostics.DiagnosticCenter
@@ -103,6 +104,7 @@ internal fun addSetupFlow(model: AppModel, camera: SavedCamera, done: (RouteDraf
                 currentSsid = wifi::currentSsid,
                 hotspotActive = { wifi.address(true) != null },
                 scan = model.networkScan(camera),
+                cameraNotes = listOfNotNull(multicamSupport(camera.model).networkNote),
                 connect = { network ->
                     done(RouteDraft(if (network.hotspot) RouteKind.PHONE_HOTSPOT else RouteKind.INFRASTRUCTURE_NETWORK, network.ssid, network.password))
                     null

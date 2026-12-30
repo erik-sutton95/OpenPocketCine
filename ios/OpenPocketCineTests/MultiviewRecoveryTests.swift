@@ -109,7 +109,7 @@ import OpenCineDJIApple
         snapshot.flowHealthy = true
         snapshot.hadVideo = true
         XCTAssertEqual(
-            tile.recovery.action(snapshot), .rebuildVTSession,
+            tile.recovery.action(snapshot), .requestKeyframe,
             "Fresh UDP must not hide a stopped picture after background delivery loss")
     }
 

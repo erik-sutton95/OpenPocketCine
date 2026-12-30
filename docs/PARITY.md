@@ -119,6 +119,29 @@ mounted. The instrumentation tests drive the adapter (a test-only tile reset,
 the background test on iOS's rule); they compile but were not run on a device.
 Physical Multiview remains untested for this change on both platforms.
 
+### Multiview connect and recovery (December 30 hardware pass)
+
+Both shells behave the same; the rules are in OpenCine's coordinator, watchdog and DJI
+integration. Tested in unit and loopback tests, not yet with cameras.
+
+- **Playback.** A tile whose camera reports playback sends the exit, holds enables and repairs
+  until the bit clears, then enables once. Disconnecting from Media (and so opening Multiview from
+  it) leaves playback before the link closes.
+- **Way out.** Reconnect replaces a running repair and Remove cancels a connect or a repair at
+  once. Neither is offered while a record command waits for its confirmation.
+- **Finding a camera.** After an accepted join the search repeats for 60 s with the seconds left
+  in the tile. An address another tile is checking is waited for, not skipped. A deferred pairing
+  and a dropped Bluetooth link are tried three times, three seconds apart, by the rule the iOS
+  single-camera connection uses (`CameraLinkRetry`); Android's single-camera connection still
+  tries once. iOS now sends the one `53/10` wake for a missing `07/07` reply as Android does. A
+  failed rejoin uses the rest of the repair budget. A duplicate camera and a refused join stay final.
+- **Network limits.** Nano and Action 6 have their bands in the DJI profile, with evidence; every
+  other body has none. A refused join names them, and the setup checklist shows them while such a
+  camera is nearby. Android only: a warning when the phone is on 6 GHz (iOS does not report it).
+- **Picture.** Reordered video packets are put back and doubles ignored, in the single-camera view
+  too. A tile asks for a keyframe on a lost picture before it rebuilds a decoder, and shows
+  "Restoring picture" only after 1.5 s. See [feed-watchdog.md](feed-watchdog.md).
+
 ### Shared Multiview screen (Plan 4)
 
 On iOS and iPadOS, a tile's full-screen Live View hosts its own Settings and Media pages,
@@ -1733,11 +1756,8 @@ Android-only differences:
   Hotspot detection is the tethering interface (`swlan*`, `ap*`, `wlan1`).
 - Local Wi-Fi reuses the current Wi-Fi by SSID, otherwise requests it with
   `WifiNetworkSpecifier` (WPA2). LAN sockets bind to the Wi-Fi `Network`.
-- Identity fallback: a missing BLE `07/07` reply gets one `53/10` wake and one
-  retry. Observed on Pocket 4 Pro after returning to its own AP (2026-09-23).
-  iOS sends the wake only to Nano; consider porting if iOS reproduces it.
-- The watchdog snapshot includes the Android decoder's output clock and
-  reference-loss flag (as single-camera Android does); `rebuildVTSession`
+- The watchdog snapshot includes the Android decoder's output clock,
+  reference-loss flag and last IRAP age (as single-camera Android does); `rebuildVTSession`
   rebuilds the codec, keeps the picture and requests an IRAP.
 - Returning from borrowed Live View rebuilds every tile decoder and requests a
   keyframe, since all tile surfaces are recreated.
