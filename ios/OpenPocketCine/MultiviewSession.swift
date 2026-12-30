@@ -265,11 +265,16 @@ final class MultiviewSession {
             }
             port.tile = self
         }
+        /// Leaves a camera's playback before this tile enables or repairs its picture.
+        @ObservationIgnored var playbackExit = StrayPlaybackExit()
+        /// Asks the stage to run this tile's repair check now.
+        @ObservationIgnored var onReferenceLoss: (() -> Void)?
         var lastEnable = Date.distantPast
         var enableSends = 0
         var pendingAssistHandoff = false
         func recoverAssistHandoff() {
-            guard pendingAssistHandoff, !recovering, let driver, controlHost != nil,
+            guard pendingAssistHandoff, !recovering, !latestSettings.inPlayback,
+                let driver, controlHost != nil,
                 decoder.isPresentationReady, let camera
             else { return }
             guard

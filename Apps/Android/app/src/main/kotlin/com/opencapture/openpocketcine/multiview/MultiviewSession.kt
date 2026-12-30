@@ -82,8 +82,10 @@ import com.opencapture.opencine.dji.DjiCameraSessionAdapter
 import com.opencapture.opencine.dji.DumlFrame
 import com.opencapture.opencine.decoder.HevcDecoder
 import com.opencapture.opencine.dji.LiveViewEnablePolicy
+import com.opencapture.opencine.dji.MediaLiveResume
 import com.opencapture.opencine.dji.MultiviewControlLease
 import com.opencapture.opencine.dji.StatusExtras
+import com.opencapture.opencine.dji.StrayPlaybackExit
 import com.opencapture.opencine.dji.interruptibleDatalinkOpen
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -294,8 +296,14 @@ class MultiviewSession(
         var recovering: Boolean
             get() = member.recovering
             set(value) { member.recovering = value }
+        /** A repair long enough to show: the tile's copy and its editors follow this one. */
+        var restoring: Boolean
+            get() = member.restoring
+            set(value) { member.restoring = value }
         var checkForegroundDecoder = false
         var foregroundRepairAt: Long? = null
+        /** Leaves a camera's playback before this tile enables or repairs its picture. */
+        private var playbackExit = StrayPlaybackExit()
         var settings by mutableStateOf(CameraStatus())
         var pose = GimbalStickMapping()
         var poseViewFlip by mutableStateOf(false)
@@ -471,6 +479,8 @@ class MultiviewSession(
             controlLinkUp = false
             // A new link starts DJI's watchdog ladder over; the member's budget stays the coordinator's.
             recovery.reset()
+            playbackExit = StrayPlaybackExit()
+            latestSettings = latestSettings.copy(inPlayback = false)
             responses.clear()
             recordingObservation = null
             publishing = false
@@ -581,6 +591,36 @@ class MultiviewSession(
             enableSends += 1
         }
 
+        /**
+         * A camera left in playback (its own gallery, or Media closed by a disconnect) keeps sending
+         * status but refuses every live view enable. Null when it is not in playback: the watchdog
+         * ladder runs. Otherwise the tile leaves playback first, and enables once when that clears.
+         */
+        private fun leavePlayback(driver: DatalinkDriver, now: Long): MultiviewRepairStep? {
+            val statusFresh = driver.lastStatusAt?.let { now - it < LiveViewEnablePolicy.STALL_MS } == true
+            when (playbackExit.step(if (statusFresh) latestSettings.inPlayback else null)) {
+                StrayPlaybackExit.Step.CLEAR -> return null
+                StrayPlaybackExit.Step.EXIT_PLAYBACK -> {
+                    driver.exitPlayback()
+                    status = MediaLiveResume.LEAVING_PLAYBACK_TEXT
+                    multiviewLog("multiview: camera in playback, sent exit")
+                }
+                StrayPlaybackExit.Step.ENABLE_LIVE_VIEW -> {
+                    sendEnable(driver, camera ?: return null)
+                    // The stream stopped for playback, not for a fault: its ladder starts over.
+                    recovery.reset()
+                    decoder.beginIDRHold()
+                    report(MultiviewLinkStatus.AWAITING_PICTURE)
+                    multiviewLog("multiview: playback left, live view enabled")
+                }
+                StrayPlaybackExit.Step.EXHAUSTED -> {
+                    multiviewLog("multiview: camera kept playback, waiting for the operator")
+                    return MultiviewRepairStep.WaitForOperator(MediaLiveResume.STILL_IN_PLAYBACK_TEXT)
+                }
+            }
+            return MultiviewRepairStep.Handled
+        }
+
         /** DJI's feed watchdog ladder on this tile's own link, once a second while it publishes. */
         override fun repair(context: MultiviewRepairContext): MultiviewRepairStep {
             val driver = driver ?: return MultiviewRepairStep.Handled
@@ -621,6 +661,7 @@ class MultiviewSession(
                 append(",\"repairReady\":${decoder.isPresentationReady}")
                 append("}")
             }
+            leavePlayback(driver, now)?.let { return it }
             if (checkForegroundDecoder && udpAlive) {
                 checkForegroundDecoder = false
                 if (decoder.failedThisGeneration || presentFrozen || decoder.lastPresentedAt == null) {

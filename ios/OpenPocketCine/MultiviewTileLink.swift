@@ -45,6 +45,8 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         controlLinkUp = false
         // A new link starts DJI's watchdog ladder over; the member's budget stays the coordinator's.
         recovery = MultiviewRecovery()
+        playbackExit = StrayPlaybackExit()
+        latestSettings.inPlayback = false
         responses.removeAll()
         recordingObservation = nil
         publishing = false
@@ -146,6 +148,37 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         return MultiviewAutoLUT(colorMode: settings.colorMode?.label, conversion: conversion)
     }
 
+    /// A camera left in playback (its own gallery, or Media closed by a disconnect) keeps sending
+    /// status but refuses every live view enable. Nil when it is not in playback: the watchdog
+    /// ladder runs. Otherwise the tile leaves playback first, and enables once when that clears.
+    private func leavePlayback(
+        _ snapshot: FeedWatchdog.Snapshot, driver: DjiAppleDatalink
+    ) -> MultiviewRepairStep? {
+        let reported = FeedWatchdog.controlReceiveAlive(snapshot) ? latestSettings.inPlayback : nil
+        switch playbackExit.step(inPlayback: reported) {
+        case .clear: return nil
+        case .exitPlayback:
+            driver.exitPlayback()
+            status = MediaLiveResume.leavingPlaybackText
+            ControlLiveLog.line("multiview: camera in playback, sent exit")
+        case .enableLiveView:
+            guard let camera else { return nil }
+            driver.startLiveView(receiver: camera.model.liveViewEnableReceiver)
+            pendingAssistHandoff = false
+            lastEnable = Date()
+            enableSends += 1
+            // The stream stopped for playback, not for a fault: its ladder starts over.
+            recovery.watchdog = FeedWatchdog()
+            decoder.beginIDRHold()
+            onStatus?(.awaitingPicture)
+            ControlLiveLog.line("multiview: playback left, live view enabled")
+        case .exhausted:
+            ControlLiveLog.line("multiview: camera kept playback, waiting for the operator")
+            return .waitForOperator(MediaLiveResume.stillInPlaybackText)
+        }
+        return .handled
+    }
+
     /// DJI's feed watchdog ladder on this tile's own link, once a second while it publishes.
     func repair(_ context: MultiviewRepairContext) -> MultiviewRepairStep {
         guard let driver else { return .handled }
@@ -167,6 +200,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
                 return .handled
             }
         }
+        if let step = leavePlayback(snapshot, driver: driver) { return step }
         let previousRecovery = recovery
         let action = recovery.action(snapshot)
         if decoder.awaitingIDR, decoder.canReleaseIDRHold,
@@ -206,6 +240,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
                 var sentAt: Date?
                 while context.running(), !Task.isCancelled, tile.driver === driver,
                     context.applicationActive(), context.foregroundUnchanged(),
+                    !tile.latestSettings.inPlayback,
                     Self.decoderRepairHasTime(requestedAt: requestedAt, sentAt: sentAt)
                 {
                     if let sentAt, tile.hasFreshPicture(since: sentAt) {
@@ -225,7 +260,10 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
                     }
                     try? await Task.sleep(for: .milliseconds(200))
                 }
-                guard context.running(), !Task.isCancelled, tile.driver === driver else {
+                guard context.running(), !Task.isCancelled, tile.driver === driver,
+                    // Playback has no picture to wait for; the next tick leaves it first.
+                    !tile.latestSettings.inPlayback
+                else {
                     return .done
                 }
                 return tile.finishDecoderRepair(

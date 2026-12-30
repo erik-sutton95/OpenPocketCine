@@ -1,6 +1,8 @@
 import Foundation
 import Network
 import Observation
+import enum OpenCineCore.MultiviewRepairStep
+import struct OpenCineCore.MultiviewRepairContext
 import OpenCineDJIApple
 import OpenCineHostedTestSupport
 import UIKit
@@ -894,6 +896,57 @@ final class LiveEnableDonorTests: XCTestCase {
         print("SIMULATED NATIVE REPAIR keyframe: waits=\(repairPauses) secondAt=\(secondAt) "
             + "endpointAt=\(endpointAt) peerEnables=3 "
             + "endpointHandshakes=\(peer.snapshot.handshakes) initialHandshakes=\(handshakesBeforeRepair)")
+    }
+
+    private func playbackExits(_ peer: EndpointPinnedCamera) -> Int {
+        peer.snapshot.commands.filter {
+            $0.cmdSet == 2 && $0.cmdId == 0x0c && $0.payload == [1, 1, 0, 0]
+        }.count
+    }
+
+    func testDisconnectingFromMediaLeavesPlaybackBeforeTheLinkCloses() async throws {
+        let peer = try EndpointPinnedCamera()
+        let driver = DjiAppleDatalink.loopbackForTesting(port: try await peer.start())
+        let session = CameraSession()
+        defer { driver.close(); peer.stop() }
+        await establishAdmittedLiveView(session, driver: driver, policy: .init(cached: true))
+        XCTAssertEqual(playbackExits(peer), 0)
+        session.isBrowsingMedia = true
+        session.disconnect()
+        let left = await HostedCondition.wait { self.playbackExits(peer) > 0 }
+        XCTAssertTrue(left, "A camera left in playback refuses live view to its next session")
+        XCTAssertTrue(driver.isClosed)
+    }
+
+    func testATileLeavesPlaybackBeforeItAsksForAPicture() async throws {
+        let peer = try EndpointPinnedCamera()
+        let driver = DjiAppleDatalink.loopbackForTesting(port: try await peer.start())
+        let tile = MultiviewSession.Tile()
+        tile.camera = DjiAppleSighting(id: UUID(), name: "SIMULATED Osmo Nano",
+            model: .resolve(modelId: 0x0019, name: "Osmo Nano"), modelId: 0x0019)
+        tile.driver = driver
+        defer { tile.close(); peer.stop() }
+        try await driver.open()
+        let reporting = await HostedCondition.wait { driver.lastStatusAt != nil }
+        XCTAssertTrue(reporting)
+        func tick() -> MultiviewRepairStep {
+            // The peer answers each heartbeat with status, as the camera does in playback.
+            driver.keepalive()
+            return tile.repair(MultiviewRepairContext())
+        }
+        tile.latestSettings.inPlayback = true
+        guard case .handled = tick() else { return XCTFail("Playback holds the repair ladder") }
+        let left = await HostedCondition.wait { self.playbackExits(peer) == 1 }
+        XCTAssertTrue(left)
+        XCTAssertEqual(peer.snapshot.enables, 0, "An enable in playback is refused")
+        tile.latestSettings.inPlayback = false
+        guard case .handled = tick() else { return XCTFail("The clear bit owes one enable") }
+        let enabled = await HostedCondition.wait { peer.snapshot.enables == 1 }
+        XCTAssertTrue(enabled)
+        _ = tick()
+        await fence(driver, peer: peer)
+        XCTAssertEqual(peer.snapshot.enables, 1, "Enable once; the watchdog owns the rest")
+        XCTAssertEqual(playbackExits(peer), 1)
     }
 
     /// Intended owner contract whose original donor red is archived separately:
