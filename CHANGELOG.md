@@ -50,9 +50,11 @@ The operator-facing iOS and Android lists are in the
   preset while the camera is idle. Long-press Voice to choose which commands to allow in
   Settings under Controls.
 - Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
-  Record Move saves a path with pauses and supported zoom changes. Replay from
-  Motion Control immediately, after a delay or with a paired gamepad's right
-  stick. Start video recording separately.
+  Motion Control is one card with Phone and Waypoints tabs. Save path keeps a move
+  with pauses and supported zoom changes; Play path repeats it immediately, after a
+  delay or with a paired gamepad's right stick. Start video recording separately.
+  When it cannot start, Phone Control says why and offers Switch to Follow in FPV and
+  Direction Lock. It stops with a message when the gimbal does not follow.
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed

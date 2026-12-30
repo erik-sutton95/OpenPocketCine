@@ -1,18 +1,24 @@
 New and changed
 
-- Phone Control (experimental): turn or tilt the phone to steer the gimbal, then save and replay a move with Record Move. Tap the crosshair above the joystick.
+- Phone Control (experimental): turn or tilt the phone to steer the gimbal, then save the move and play it again. Tap the crosshair above the joystick, then Phone and Steer.
 - Teleprompter: tap PROMPT in View Assist to scroll a script over the live picture. Add the script in Settings > Controls > Teleprompter.
 - VOICE (iOS 26 or later): say "Camera, start" or "Camera, stop" to record. REF compares the live picture with a saved frame, blended, split or blinking.
 
 Fixes
 
-- Multiview starts and stops TimeLapse correctly and notices when a camera refuses to record.
+- TimeLapse starts and stops from the app on the Nano, Pocket 4 and Pocket 4 Pro.
+- Multiview takes a camera out of media mode by itself, retries a failed connection and shows "Restoring picture" less often.
+- Clips play on shared Wi-Fi where the camera allows it. If not, Media says so.
+- Share is one page with Original, High, Medium and Low.
 - Settings opened from a Multiview camera's Live View now shows, and the status bar no longer covers the readouts.
 - After a Multiview session was interrupted, the camera's own Wi-Fi comes back when you reconnect.
 - The whole Record all control in Multiview can be tapped.
 
 What to test
 
-- Start Phone Control with clear space around the gimbal, turn and tilt the phone, then save a move with Record Move and replay it.
+- Start Phone Control with clear space around the gimbal, turn and tilt the phone, then use Save path and Play path. If it does not start, write down the message.
+- Run a TimeLapse from Live View and from a Multiview tile.
+- Keep two or more cameras in Multiview for 10 minutes and watch for "Restoring picture".
+- Join the camera to shared Wi-Fi, open Media and play a clip.
 - Read a script with PROMPT during a take. Change the text size and speed, and check that the monitor controls still work.
 - With VOICE on, start and stop a few takes by voice. Normal talking near the phone should never start one.
