@@ -33,8 +33,8 @@ Markdown file, or load a direct HTTPS text link. Review the preview before
 are not supported script links.
 
 On the live monitor, tap **PROMPT** in View Assist to show or hide the reader.
-Hold PROMPT for text size, speed, mirroring, background opacity and live-preview
-controls. The existing camera picture and recording controls stay in place;
+Use **−** and **+** beside Play to change the speed while you read. Hold PROMPT
+for text size, speed, mirroring, background opacity and the live picture. The existing camera picture and recording controls stay in place;
 teleprompter controls never start or stop recording. Without a camera, use
 **Read** in the script manager. Opening the zoom ruler, hiding the reader
 or leaving the app pauses playback. This version uses timed scrolling without speech tracking.

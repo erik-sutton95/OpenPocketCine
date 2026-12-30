@@ -53,7 +53,8 @@ The operator-facing iOS and Android lists are in the
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed
-  and mirror controls. Camera recording stays with the existing monitor controls.
+  and mirror controls. Buttons beside Play change the speed while you read.
+  Camera recording stays with the existing monitor controls.
 - iOS and Android: Multiview's LAYOUT button opens a layout picker with Center stage, Side by
   side (two cameras, each 16:9) and 2 × 2, in place of the Grid and Center stage toggle. Press,
   hold and drag a tile onto another to trade places; the letters follow the tiles, and the order
@@ -91,6 +92,13 @@ The operator-facing iOS and Android lists are in the
 
 ### Fixed
 
+- iOS and Android: TimeLapse starts and stops from the app on the Nano, Pocket 4 and Pocket 4 Pro,
+  in Live View and in Multiview. The app sent these cameras the video command, which they ignore in
+  TimeLapse. Untested on hardware.
+- iOS and Android: a record start that had to be sent twice no longer shows "camera rejected that
+  value" while the camera is already recording.
+- Android: in landscape, the View Assist tool panels keep their options clear of the Settings,
+  Media, DISP and record buttons.
 - iOS Multiview uses the camera mode for TimeLapse start and stop and recognizes shutter
   refusals. A previous link's recovery can no longer restart the active connection (#739).
 - iOS: opening Settings from a Multiview tile in Live View now shows the page and lets you

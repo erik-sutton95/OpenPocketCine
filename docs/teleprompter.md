@@ -1,7 +1,7 @@
 # Teleprompter
 
 Open **Settings → Controls → Teleprompter** to manage a script. Choose
-**Paste**, a UTF-8 TXT or Markdown file, or a public direct HTTPS text link.
+**Copied text**, a UTF-8 TXT or Markdown file, or a public direct HTTPS text link.
 Review the preview, then choose **Use script** to replace the saved script.
 Imports are limited to 256 KiB. Web pages, PDFs and sign-in pages are not scripts.
 The accepted text stays on this device and is available offline. Linked scripts
@@ -21,7 +21,8 @@ tapping PROMPT opens the script manager.
 Turn it off to hide the reader in that view. The same option is available in
 Display settings; it does not enable PROMPT by itself.
 
-Use **Play**, **Pause** and **Reset** while reading, or scroll manually. Hiding
+Use **Play**, **Pause** and **Reset** while reading, or scroll manually. **−** and **+**
+beside Play change the speed in steps of 5 without pausing. Hiding
 the reader or leaving the app pauses it. The reader uses the monitor's existing
 picture and leaves camera recording controls accessible. Showing or hiding it,
 changing opacity, and toggling its preview never start or stop a recording or
@@ -37,7 +38,7 @@ existing meaning.
 Standalone Read fills the screen, keeping text and controls clear of the notch
 and home indicator. The camera overlay uses the free screen area between status and camera controls,
 including the space above and below a letterboxed picture in portrait. It stays
-clear of visible controls and status badges, including when Live preview is off.
+clear of visible controls and status badges, including when Show live picture is off.
 Tap the reader's Settings button to return to the controls. The existing
 keep-screen-awake preference applies to both presentations.
 
@@ -50,7 +51,7 @@ internet. If a link fails, the saved script stays intact.
   camera after the download.
 - On Android, the app stays on camera Wi-Fi. If that network has no internet,
   importing or refreshing a link requires another connection, such as mobile
-  data. Without one, use **Paste** or **Import file**.
+  data. Without one, use **Copied text** or **File**.
 
 OpenCine owns import validation, persistence, playback and the native reader,
 manager and palette controls. Each app retains one shared script owner and
@@ -74,6 +75,7 @@ Use the same checks on iOS and Android, landscape first:
   internet connection. Check the offline guidance and reopen the saved script.
 - Tap PROMPT to hide/show, then hold it to adjust opacity and preview. Confirm
   the existing stream and camera connection remain active throughout.
+- While the script scrolls, tap **−** and **+**: the speed changes and scrolling continues.
 - Change text size and speed; play, pause, resume, reset, scroll manually and
   mirror the text. Controls must remain readable.
 - Background during playback and return: scrolling remains paused. Reopening

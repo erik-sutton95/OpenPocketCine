@@ -1410,6 +1410,19 @@ final class MonitorUIFlowTests: SharedAppUITestCase {
         XCTAssertFalse(quickSettings.isEnabled)
         lock.tap()
         XCTAssertTrue(play.isEnabled && reset.isEnabled && quickSettings.isEnabled)
+        // The speed steps sit in the same bar and never stop a running script.
+        let faster = app.buttons["teleprompter.faster"]
+        XCTAssertTrue(faster.isHittable && app.buttons["teleprompter.slower"].isHittable)
+        XCTAssertLessThan(faster.frame.maxX, play.frame.minX + 1)
+        let shownSpeed = app.descendants(matching: .any)["teleprompter.speed.value"].firstMatch
+        let startSpeed = try XCTUnwrap(Int(shownSpeed.value as? String ?? ""))
+        play.tap()
+        XCTAssertEqual(play.label, "Pause")
+        faster.tap()
+        XCTAssertEqual(shownSpeed.value as? String, String(startSpeed / 5 * 5 + 5))
+        XCTAssertEqual(play.label, "Pause")
+        reset.tap()
+        XCTAssertEqual(play.label, "Play")
         revealPromptInLandscape(prompt)
         prompt.tap()
         XCTAssertFalse(overlay.exists)

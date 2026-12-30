@@ -72,11 +72,11 @@ are not supported script links.
 
 The app stays on camera Wi-Fi. If the camera network has no internet, link
 imports and refreshes need another connection, such as mobile data. Without
-one, use **Paste** or **Import file**. Your saved script still works offline.
+one, use **Copied text** or **File**. Your saved script still works offline.
 
 On the live monitor, tap **PROMPT** in View Assist to show or hide the reader.
-Hold PROMPT for text size, speed, mirroring, background opacity and live-preview
-controls. The existing camera picture and recording controls stay in place;
+Use **−** and **+** beside Play to change the speed while you read. Hold PROMPT
+for text size, speed, mirroring, background opacity and the live picture. The existing camera picture and recording controls stay in place;
 teleprompter controls never start or stop recording. Without a camera, use
 **Read** in the script manager. Opening the zoom ruler, hiding the reader
 or leaving the app pauses playback. This version uses timed scrolling without speech tracking.
