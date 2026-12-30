@@ -101,6 +101,8 @@ The operator-facing iOS and Android lists are in the
 
 ### Fixed
 
+- iOS: in Multiview with four cameras, the strip of other cameras scrolls again in landscape.
+  Hold and drag still trades places.
 - iOS and Android: Multiview brings a camera out of media mode by itself, and leaving Media no
   longer blocks the next live view.
 - iOS and Android: Remove and Reconnect stay available while a Multiview camera recovers, and
