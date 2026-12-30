@@ -1021,7 +1021,7 @@ final class MonitorUIFlowTests: SharedAppUITestCase {
         loop.tap()
         XCTAssertEqual(loop.value as? String, "On")
         app.buttons["Share clip"].tap()
-        XCTAssertTrue(app.staticTexts["Frame.io"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Frame.io"].firstMatch.waitForExistence(timeout: 5))
         capture("playback-share-landscape")
         app.buttons["Close"].firstMatch.tap()
         XCTAssertEqual(loop.value as? String, "On", "Dismissing Share must preserve player state")
