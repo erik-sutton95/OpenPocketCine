@@ -507,7 +507,9 @@ window). Auto on a clip reads `com.dji.camera.ColorGammaSxS`
 from the original take like iOS — not the LRF/XRF sidecar (Rec.709 even
 for log). Shot color is stored with the cached clip. A **Proxy** tag means
 only the 720p sidecar is on the phone. Storage **Full Resolution Caching**
-matches iOS. Pocket 3 `/v2` is storage 0; the newest catalog page lists
+matches iOS: the proxy plays while the original comes down, and the player and
+the gallery both show **Saving full quality** with its progress and speed.
+Pocket 3 `/v2` is storage 0; the newest catalog page lists
 after a take even if enter-playback ACKs E0. Share/save is the original
 camera file — LUT bake, Bake exposure, and Convert log are iOS only.
 Sharing is unavailable on Android. Experimental **Multiview** opens from the grid

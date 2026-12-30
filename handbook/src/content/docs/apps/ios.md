@@ -459,7 +459,9 @@ space after rotation or resizing, including saved positions. Long-press a View A
   cached clip, so it still binds when the camera is disconnected. A **Proxy**
   tag means only the 720p sidecar is on the phone — connect to share the
   original. Storage **Full Resolution Caching** (on by default) also caches
-  the original when you open a clip. Proxies download incrementally to disk
+  the original when you open a clip. The proxy plays while it does, and the
+  player and the gallery both show **Saving full quality** with its progress
+  and speed. Proxies download incrementally to disk
   to keep the interface responsive. LUT bake on export can include the
   LUT exposure pull (Bake exposure under Bake LUT; on by default).
   Convert log (off by default, exclusive with Bake LUT) offers an **Output
