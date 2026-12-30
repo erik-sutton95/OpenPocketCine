@@ -32,7 +32,7 @@ final class CameraSession {
     var phase: ConnectionPhase = .idle {
         didSet {
             if oldValue != phase {
-                teachRepeat.cancel()
+                teachRepeat.interrupt()
                 onChromePublished?()
                 controlSeam?.sessionDidChange()
                 connectPhaseChanged()
@@ -205,7 +205,7 @@ final class CameraSession {
     @ObservationIgnored private let ble = DjiAppleBluetoothLink(host: .pocket)
     @ObservationIgnored var datalink: DjiAppleDatalink? {
         willSet {
-            if newValue !== datalink { teachRepeat.cancel() }
+            if newValue !== datalink { teachRepeat.interrupt() }
         }
         didSet {
             if oldValue !== datalink {
@@ -5030,7 +5030,7 @@ final class CameraSession {
 
 extension CameraSession: DjiAppleGimbalHost {
     var phoneSteeringOrTeaching: Bool { teachRepeat.steering || teachRepeat.teaching }
-    func cancelTeachRepeat() { teachRepeat.cancel() }
+    func cancelTeachRepeat() { teachRepeat.interrupt() }
     var gimbalLink: (any DjiAppleGimbalLink)? { datalink }
     var isLivePhase: Bool { phase == .live }
     var cameraModel: CameraModel? { connectedCamera?.model }

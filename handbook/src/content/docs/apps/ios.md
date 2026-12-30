@@ -554,37 +554,41 @@ bottom or left edge with a highlighted selection, without tab boxes.
 **Phone Control (experimental)** lets you pan and tilt directly from Live View.
 
 1. Mount the camera on a tripod. Select **Follow** or **Tilt Locked** and
-   turn off subject tracking and AirPods head tracking. Hold your phone steady with
-   its screen facing you. Tap the **crosshair above the joystick → Phone Control**.
-   Turn your phone to pan and tip it to tilt. **Stop** ends steering.
+   turn off subject tracking. Starting turns AirPods head tracking off. Hold your phone steady with
+   its screen facing you. Tap the **crosshair above the joystick → Motion Control**
+   and pick the **Phone** tab. Nothing moves yet. Tap **Steer**, then turn your phone
+   to pan and tip it to tilt. **Stop** ends steering.
    At **Tilt limit** or **Pan limit**, reverse the phone to move back.
    You can still steer the other axis. Steering alone has no recording
    timer and does not start camera REC.
-2. To save the move, tap **Record Move** when you reach the starting frame.
+   If it cannot start, the line above the buttons says why. In FPV or Direction Lock tap
+   **Switch to Follow**: steering starts once the camera is in Follow.
+2. To save the path, tap **Save path** when you reach the starting frame.
    Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
-   control when the display says **Move + zoom**. **Recenter** aims at the center
+   control when the display says **Saving path and zoom**. **Recenter** aims at the center
    of the current facing and makes your current grip neutral. To leave
    Phone Control and use the camera's own recenter, double-tap the joystick
    with **Double-tap** set to **Recenter**.
 3. Hold the final framing briefly so the camera can report the last zoom
-   setting. Tap **Stop & Save** to replace this camera's move on the phone.
-   **Cancel** keeps the previous move. At 120 seconds steering stops and
+   setting. Tap **Stop & Save** to replace this camera's path on the phone.
+   **Cancel** keeps the previous path. At 120 seconds steering stops and
    the app waits for you to save or cancel.
 4. Put the phone down with the app open. Start video REC separately if you
    want footage. Choose **Now** or a delay of 3, 5, 10 or 20 seconds and
-   tap **Play Move**. For a remote start, pair a gamepad and choose **Arm R3**.
+   tap **Play path**. For a remote start, pair a gamepad and choose **Arm R3**.
    Step into the scene and click the right stick. The delay starts on that
    click. The camera returns to the first framing before the timed move.
 5. Stop on screen, click R3 again during a remote take, or take over with
    the joystick. Check the framing before another take. Video REC stays
    under your control.
 
-To open a saved move later, tap **crosshair → Motion Control → Recorded Move**.
+To open a saved path later, tap **crosshair → Motion Control → Phone**. The tabs
+are locked while the phone steers or a move plays.
 If subject tracking is active, tap **Stop Tracking** first. After the trigger
 and any delay, the camera turns back to the saved facing, settles, then
 returns to the starting frame. A turn in progress can finish even if you
 stop the move. Pan follows the same selfie and Mirror settings as the joystick. If that
-direction changes while steering, start Phone Control again to set neutral.
+direction changes while steering, tap **Steer** again to set neutral.
 When the phone points straight up or down, pan holds until the phone can
 measure direction again. Tilt remains active.
 

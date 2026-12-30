@@ -207,6 +207,11 @@ import OpenCineDJIApple
                     }
                 }
             }
+            if let phone = ProcessInfo.processInfo.environment["OPV_UI_REVIEW_MOTION_PHONE"]
+                .flatMap(TeachRepeatController.Review.init) {
+                let controller = model.session.teachRepeat
+                ShellModel.applyThroughLaunch { controller.review(phone) }
+            }
             model.session.liveSignalBars = 4
             model.session.liveFPS = "25.00"
             let cameras = model.cameras

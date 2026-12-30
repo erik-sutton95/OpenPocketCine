@@ -15,6 +15,7 @@ import com.opencapture.opencine.cameracontrols.OperatorSetupModel
 import com.opencapture.opencine.cameracontrols.GimbalChromeHost
 import com.opencapture.opencine.cameracontrols.TeachRepeatCamera
 import com.opencapture.opencine.cameracontrols.TeachRepeatController
+import com.opencapture.opencine.cameracontrols.TeachRepeatGate
 import com.opencapture.opencine.dji.motion
 import com.opencapture.opencine.motion.GimbalWaypoint
 import com.opencapture.opencine.cameracontrols.GimbalGamepadDriver
@@ -40,6 +41,7 @@ import com.opencapture.opencine.vocabulary.GimbalDoubleTap
 import com.opencapture.opencine.vocabulary.GimbalMode
 import com.opencapture.opencine.vocabulary.GimbalRamp
 import com.opencapture.opencine.vocabulary.GimbalSpeed
+import com.opencapture.opencine.vocabulary.MotionRefusal
 import com.opencapture.opencine.vocabulary.VideoFormat
 import com.opencapture.openpocketcine.bridge.SwiftCore
 import com.opencapture.opencine.appkit.AppIntegration
@@ -581,7 +583,11 @@ class AppModel(
     // GimbalChromeHost (camera-controls): the gimbal chrome reads these host values and reaches the session through the rest.
     private val taughtMotion = TeachRepeatController(appContext,
         appContext.getSharedPreferences("openpocketcine.motion", Context.MODE_PRIVATE),
-        keyPrefix = "OpenPocketCine.recordedMove.v1.") { teaching ->
+        keyPrefix = "OpenPocketCine.recordedMove.v1.", gate = object : TeachRepeatGate {
+            override val refusal get() = if (canDriveGimbalPad()) session.phoneMotionRefusal else MotionRefusal.LiveView
+            override fun requestFollow() = session.requestFollowMode()
+            override fun log(event: String) = session.logPhoneMotion(event)
+        }) { teaching ->
         val body = session.connectedCamera ?: return@TeachRepeatController null
         val motion = body.model.motion ?: return@TeachRepeatController null
         val drive = session.beginPhoneMotion(teaching) ?: return@TeachRepeatController null
