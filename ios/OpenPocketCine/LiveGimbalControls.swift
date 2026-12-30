@@ -45,7 +45,7 @@ extension AppModel: TeachRepeatHost {
         motionCapabilities != nil && !session.isMultiviewBorrowed ? session.teachRepeat : nil
     }
 
-    var motionCapabilities: MotionCapabilities? { session.cameraModel?.motion }
+    var motionCapabilities: MotionCapabilities? { session.connectedModel?.motion }
     var teachSessionID: ObjectIdentifier? { session.datalink.map(ObjectIdentifier.init) }
 
     var teachFeedback: GimbalWaypoint? {
