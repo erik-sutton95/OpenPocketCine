@@ -4,6 +4,7 @@ import MonitorPresentation
 import MonitorUI
 import OpenCineAppKit
 import OpenCineCameraControls
+import OpenCineCore
 import OpenCineDJIApple
 import OpenCineMedia
 import OpenPocketViewCore
@@ -33,11 +34,21 @@ struct MediaLibraryView: View {
     private var isLive: Bool { if case .live = session.phase { return true }; return false }
     private var operations: MonitorMediaGalleryOperations<MediaFile> {
         if isLive {
+            let session = session
             return .init(download: { record in await session.download(file: record.payload) },
                 delete: { record in await session.deleteMedia(record.payload) },
-                favorite: { record in session.toggleFavorite(record.payload) })
+                favorite: { record in session.toggleFavorite(record.payload) },
+                access: { record in session.galleryAccess(for: record.payload) },
+                openNotice: { record in session.isAvailableOffline(record.payload) ? nil : session.heldFilesReason })
         }
         return .init(favorite: { record in session.toggleFavorite(record.payload) })
+    }
+    /// While the camera does not serve its files on this network, the page says so and how to play them.
+    private var notice: MonitorMediaSourceNotice? {
+        guard isLive, session.cameraHoldsFiles else { return nil }
+        let device = HostDevice.current, action = model.useCameraWiFi
+        return .init(message: MonitorMediaGalleryCopy.filesHeldNotice(device: device.thisDevice, computer: device.isComputer),
+            actionTitle: action == nil ? nil : MonitorMediaGalleryCopy.useCameraWiFi, action: action)
     }
     var body: some View {
         MonitorOperatorCatalogScreen(library: library,
@@ -55,7 +66,7 @@ struct MediaLibraryView: View {
             open: { presented = $0 }, share: { records, token in
                 guard library.isCurrent(token) else { return }
                 deliveryFiles = records.map { record in session.libraryFile(record) }
-            }, cachingActive: { !(session.mediaLibraryOwner?.hostProgress.isEmpty ?? true) },
+            }, cachingActive: { !(session.mediaLibraryOwner?.hostProgress.isEmpty ?? true) }, notice: notice,
             thumbnail: { context in
                 let record = context.record
                 let file = session.libraryFile(record)
@@ -79,6 +90,9 @@ struct MediaLibraryView: View {
                 }
             }
             .onChange(of: library.lifetimeToken) { _, _ in deliveryFiles = nil }
+            .task(id: session.mediaFilesQuestion) {
+                if session.mediaFilesQuestion.ready { _ = await session.cameraServesFiles() }
+            }
             #if DEBUG && targetEnvironment(simulator)
                 .task(id: library.displayedRecords.first?.asset.id) {
                     // `ReviewLaunch(screen: .playback)`: open the first staged clip as a tap would.

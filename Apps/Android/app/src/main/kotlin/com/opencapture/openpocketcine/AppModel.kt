@@ -74,7 +74,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.opencapture.opencine.cameracontrols.PortraitFeedAspect
 import com.opencapture.monitorui.MonitorAssistTool
 import com.opencapture.opencine.runtime.InspectorPreviewPipeline
@@ -667,6 +669,27 @@ class AppModel(
 
     /** Connects a saved camera over its preferred setup (stress drivers). */
     fun reconnect(camera: SavedCamera) = cameras.connect(camera)
+
+    /**
+     * Reconnects the connected camera over its saved Camera Wi-Fi setup, as its chip on the cameras
+     * page does (iOS `AppModel.useCameraWiFi`). Null without one.
+     */
+    fun useCameraWiFi(): (() -> Unit)? {
+        val id = session.connectedCamera?.id ?: return null
+        val camera = cameras.state.value.saved.firstOrNull { it.id == id } ?: return null
+        val route = camera.routes.firstOrNull { it.kind == RouteKind.CAMERA_ACCESS_POINT } ?: return null
+        return {
+            // Leave Media as Back does, so the camera is out of playback before the link moves. A
+            // camera that does not answer the exit is reconnected anyway after the deadline.
+            shell.dismissCover()
+            scope.launch {
+                withTimeoutOrNull(6_000) {
+                    do delay(100) while (session.browsingMedia || session.status.value.inPlayback)
+                }
+                if (session.connectedCamera?.id == id) cameras.connect(camera, route.id)
+            }
+        }
+    }
 
     /**
      * Add setup's camera scan, or null when the camera is not nearby or already in use. Stamped

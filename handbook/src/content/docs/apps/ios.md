@@ -152,6 +152,12 @@ drag sideways to select a range. Hold a clip to sweep in any direction, includin
 near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
 
+Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
+the app asks the camera once whether it hands out its files there. If it does not, a notice
+at the top of Media says so, a tap on a clip gives the reason at once, and **Use Camera
+Wi-Fi** reconnects over that setup when it is saved. Browsing, favorites, delete and
+clips already on this phone keep working.
+
 Media retains favorites, cache state,
 playback assists and the existing delivery actions. Cached availability refreshes
 as files finish downloading. In Operator Setup → Storage, **Local Media Cache**

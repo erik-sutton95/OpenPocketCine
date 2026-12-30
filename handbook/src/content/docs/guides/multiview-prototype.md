@@ -219,7 +219,7 @@ existing decoder and verified transport; Multiview remains the repair owner.
 If discovery replaces the transport, controls stay detached until the replacement
 has passed camera identity verification. The tile’s video host is recreated on
 return without disconnecting its camera. Media browsing is hidden in this borrowed
-station-mode view because its file-transfer path is not yet adapted to shared Wi-Fi.
+view. Connect to the camera on its own to browse its clips.
 Sharing is unavailable in a Multiview tile. Connect to one camera from Your cameras
 to share its feed with watchers. Returning to the stage stops any programmed motion
 or head tracking started in the tile’s Live View.

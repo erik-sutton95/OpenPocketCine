@@ -107,7 +107,7 @@ struct PocketPlaybackLook: Equatable, Sendable {
                 sourceKey: path, role: path == file.path ? .original : .proxy,
                 admission: .init { [weak self] in
                     authority.admission.isCurrent() && authority.operation.isCurrent
-                        && self?.canReachCameraMedia == true
+                        && self?.canReachCameraFiles == true
                 },
                 didCommit: { [weak self] in
                     self?.playbackTransferCommitted(file: file, path: path, authority: authority)
@@ -121,9 +121,10 @@ struct PocketPlaybackLook: Equatable, Sendable {
         // Monitor-grade proxy first, even when export has cached the high-resolution original.
         // The shared owner retries each native candidate with the original eight-second deadline.
         if let proxy = localProxySource(for: file) { choices.append(cached(proxy)) }
-        if canReachCameraMedia { choices += MediaHTTP.proxyPaths(file).map(remote) }
+        // A camera that does not serve its files here is not asked again: the player says why at once.
+        if canReachCameraFiles { choices += MediaHTTP.proxyPaths(file).map(remote) }
         if let local = localPlaybackSource(for: file) { choices.append(cached(local)) }
-        if canReachCameraMedia { choices.append(remote(MediaHTTP.deliveryPath(file))) }
+        if canReachCameraFiles { choices.append(remote(MediaHTTP.deliveryPath(file))) }
         return choices
     }
 
@@ -188,13 +189,15 @@ struct PocketPlaybackLook: Equatable, Sendable {
         let model = model
         let cache: (@MainActor (MonitorMediaRecord<MediaFile>) async -> Void)?
         let delete: (@MainActor (MonitorMediaRecord<MediaFile>) async -> Bool)?
-        if model.session.canReachCameraMedia {
+        if model.session.canReachCameraFiles {
             cache = { record in await model.session.download(file: record.payload) }
+        } else { cache = nil }
+        if model.session.canReachCameraMedia {
             delete = { record in
                 await model.session.deleteMediaFiles([record.payload])
                 return model.session.mediaLibrary.record(record.asset.id) == nil
             }
-        } else { cache = nil; delete = nil }
+        } else { delete = nil }
         return .init(cacheOriginal: cache, delete: delete,
             favorite: { record in model.session.toggleFavorite(record.payload) }, adoptLook: { _, look in
             let value = look.source
@@ -223,6 +226,7 @@ struct PocketPlaybackLook: Equatable, Sendable {
             colorLabel: model.session.shotColor(for: file).map { $0.localizedMediaLabel },
             transfer: transfer,
             clipByte: transfer.map { model.frameSamples.exposureCeiling.clipByte(transfer: $0) },
-            bufferedThroughSeconds: presentation.bufferedThroughSeconds(record: record, owner: owner))
+            bufferedThroughSeconds: presentation.bufferedThroughSeconds(record: record, owner: owner),
+            unavailableReason: model.session.heldFilesReason)
     }
 }
