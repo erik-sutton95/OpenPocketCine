@@ -194,7 +194,13 @@ timing and counters only; no picture, audio, camera credentials or device identi
 
 - iOS `feed: delivery`: `ackHz` / `ackGapMs`, `videoHz` / `videoGapMs`,
   `auHz` / `auGapMs`, `mainWaitMs`, `pendingPeak`, `queueDrop`,
-  `incompleteDrop`, `stickWrites` and `nativeWrites`.
+  `incompleteDrop`, `stickWrites` and `nativeWrites`. `codec` tells an H.264
+  camera's row from an HEVC one when several are connected. `pktLost`,
+  `pktReordered`, `pktLate`, `pktDup` and `pktJump` count video packets in the
+  same second: missing when the reorder window gave up, arrived out of order and
+  put back, arrived after the window gave up (these are part of `pktLost`, and
+  mean reordering rather than radio loss), arrived twice, and jumps too far to
+  count. Losses without late packets are radio loss.
 - iOS `feed present`: `gpuFPS` measures successful GPU completions per elapsed
   second and `gpuGapMs` includes silence. `acquireMaxMs` records the largest
   drawable wait and `gpuMaxMs` the largest submit-to-completion delay in the window.
@@ -210,6 +216,8 @@ timing and counters only; no picture, audio, camera credentials or device identi
 - Android `feed: cadence`: separate ACK, video, assembled-frame, decoder-submit,
   decoder-output and presentation rates, maximum gaps and ages; compressed queue
   depth, peak and wait; input-buffer misses, incomplete frames and decoder errors.
+  The `pkt` counts above follow `incomplete` in a second that had any; a
+  Multiview tile writes them as `feed: delivery tile=N`.
   `decodeMs` is submit-to-decoder-output and `presentMs` is decoder-output to the
   moment the picture is *submitted for display*: that call lands as soon as the
   submit returns, so GPU execution, the compositor and scanout are all still ahead

@@ -42,12 +42,21 @@ supply the hotspot password to the app. This path remains experimental pending
 physical validation. See [Apple's hotspot setup](https://support.apple.com/en-ie/guide/iphone/iph45447ca6/ios).
 
 Discovery checks the phone's actual IPv4 subnet, with up to 64 simultaneous
-connection probes on iPhone and iPad (24 on Android) and two search passes. It excludes cameras already assigned
+connection probes on iPhone and iPad (24 on Android). After a camera accepts the
+network, the search repeats for up to a minute, because a camera can take that
+long to answer; the tile counts the seconds left. It excludes cameras already assigned
 to other tiles. A responding address is accepted only if its camera identity
 matches the identity read over Bluetooth. Search is limited to networks with at
 most 1,022 usable addresses and at most eight service candidates per pass.
 Client isolation or separate VLANs can prevent discovery. If a camera cannot be
-found, tap **Reconnect** after checking the network.
+found, tap **Reconnect** after checking the network. **Remove** cancels a
+connection at any time.
+
+If the camera is not ready to pair again, or drops Bluetooth, the app tries again
+by itself, three times in all, and says so in the tile. A camera that does not
+answer its Wi-Fi identity query right after pairing gets one Wi-Fi wake and is
+asked again (seen on a Pocket 4 Pro that had just returned to its own Wi-Fi). A wrong password and a
+camera that is already in Multiview stop at once.
 
 Allow ten seconds for the Wi-Fi role change and up to 45 seconds per join
 attempt. Only the observed transient rejection is retried, at most three
@@ -185,6 +194,13 @@ undetected interface is not proof the hotspot is off: it may appear only once
 a camera joins. Use WPA2 and 2.4 GHz for compatibility. Both forms adapt to
 portrait and landscape.
 
+When a camera with known Wi-Fi limits is nearby, the checklist says what it
+needs. Osmo Nano uses 2.4 GHz, or 5 GHz on channels 149 to 165, and refused a
+WPA3 network in testing; Osmo Action 6 also uses channels 36 to 48. Neither has
+6 GHz. If such a camera refuses a network, the tile names these limits. Android
+warns when the phone itself is on 6 GHz; iOS does not tell apps which band the
+phone uses.
+
 Adding a camera now uses the selected network directly. Camera Wi-Fi role changes
 wait for confirmation. A missing join reply triggers identity-verified LAN
 discovery before another join attempt; a lost reply is not treated as proof that
@@ -194,10 +210,15 @@ physical reproduction; these safeguards do not establish its root cause.
 
 Each preview uses the existing feed watchdog: respect camera-command and keyframe
 grace, recover the transport in stages, then try at most two full reconnects.
-The last picture remains visible. Thirty seconds of healthy video resets the
-reconnect budget. If recovery fails, the affected tile offers Reconnect and
-Remove through its camera options, including in smaller feeds. Removing a
-preview does not stop recording on the camera.
+The last picture remains visible. A repair shorter than about a second and a half
+shows no message. Thirty seconds of healthy video resets the
+reconnect budget. Reconnect and Remove stay available in the tile's camera
+options while a repair runs and after it failed, including in smaller feeds.
+Removing a preview does not stop recording on the camera.
+
+A camera that is in playback shows no live picture. The app asks it to leave
+playback and then starts the picture; if it stays in playback, leave playback on
+the camera and tap **Reconnect**.
 
 In the recorded three-camera iPhone app-switch check, all feeds resumed, but
 Pocket 3 required a full session rejoin and took roughly a minute. This proves
@@ -331,9 +352,6 @@ recording, recovery and cleanup behavior described above. The differences:
   Otherwise Android shows its own join prompt for the selected network (WPA2).
   Sockets are bound to that Wi-Fi so LAN traffic does not leave over mobile data.
 - Saved network passwords are sealed with a device-only Android Keystore key.
-- If a Pocket does not answer its Wi-Fi identity query right after pairing,
-  Android sends the Wi-Fi wake command once and asks again. This was observed
-  on a Pocket 4 Pro that had just returned to its own Wi-Fi.
 - Returning from a tile's Live View rebuilds each tile's decoder and requests a
   keyframe, because every tile gets a new video surface.
 - Camera discovery tries 24 addresses at a time instead of 64.

@@ -100,7 +100,7 @@ Fragment header:
 - byte 16 = transport group number (mod 256); a picture can span groups
 - byte 18 (+ byte 17 = `0x0e`/`0x8e` even/odd half) = fragment index within the group
 
-The September 9 Nano capture has ordered video sequences (bytes 4–5, little-endian), advancing by 8 modulo 65536. Missing or reordered fragments invalidate the pending picture.
+The September 9 Nano capture has ordered video sequences (bytes 4–5, little-endian), advancing by 8 modulo 65536. Fragments that arrive out of order are put back within a window of 16 packets, and one that arrives twice is ignored; a fragment still missing after that invalidates the pending picture.
 
 ## Per frame
 
