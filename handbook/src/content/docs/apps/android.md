@@ -546,6 +546,8 @@ bottom screen edge.
    At **Tilt limit** or **Pan limit**, reverse the phone to move back.
    You can still steer the other axis. Steering alone has no recording
    timer and does not start camera REC.
+   If it cannot start, the panel says why. In FPV or Direction Lock tap
+   **Switch to Follow**: steering starts once the camera is in Follow.
 2. To save the move, tap **Record Move** when you reach the starting frame.
    Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
    control when the display says **Move + zoom**. **Recenter** aims at the center

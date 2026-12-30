@@ -545,12 +545,14 @@ bottom or left edge with a highlighted selection, without tab boxes.
 **Phone Control (experimental)** lets you pan and tilt directly from Live View.
 
 1. Mount the camera on a tripod. Select **Follow** or **Tilt Locked** and
-   turn off subject tracking and AirPods head tracking. Hold your phone steady with
+   turn off subject tracking. Starting turns AirPods head tracking off. Hold your phone steady with
    its screen facing you. Tap the **crosshair above the joystick → Phone Control**.
    Turn your phone to pan and tip it to tilt. **Stop** ends steering.
    At **Tilt limit** or **Pan limit**, reverse the phone to move back.
    You can still steer the other axis. Steering alone has no recording
    timer and does not start camera REC.
+   If it cannot start, the panel says why. In FPV or Direction Lock tap
+   **Switch to Follow**: steering starts once the camera is in Follow.
 2. To save the move, tap **Record Move** when you reach the starting frame.
    Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
    control when the display says **Move + zoom**. **Recenter** aims at the center

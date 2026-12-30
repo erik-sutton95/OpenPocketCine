@@ -25,6 +25,20 @@ Use Follow or Tilt Locked for absolute targets. On the compact 49-byte
 attitude layout the camera does not report its mode. Set it in the app and
 avoid changing it on the camera while operating.
 
+A run that cannot start says why, and the message lights up again on every tap.
+In FPV or Direction Lock the panel offers **Switch to Follow**: it sends the
+mode command, waits up to three seconds for the camera to report Follow, then
+starts what was asked for. Absolute targets stay blocked in those modes
+([#638](https://github.com/erik-sutton95/OpenPocketCine/issues/638)). On iOS,
+starting a run turns AirPods head tracking off. A run also stops with its reason
+when the reported pose does not change for 1.5 seconds while the target is at
+least 8 degrees away.
+
+Each start, refusal and stop writes one `phone-control:` line to the diagnostics
+log with the mode and its source, the attitude report's length, its mode bits,
+age and bytes. A report of an unknown length is never read as a position, so
+this line is what a new layout is mapped from.
+
 The phone stores one local take per camera. It samples reported pan, tilt and
 available zoom for up to 120 seconds. It sends bounded targets on the reachable
 arc, with a 45°/s ceiling or the camera's lower declared limit. Native pitch is

@@ -58,6 +58,26 @@ extension AppModel: TeachRepeatHost {
         return pose
     }
 
+    /// The gates of `teachFeedback`, by name.
+    var teachRefusal: MotionRefusal? {
+        guard gamepadCanDrive, let link = session.datalink, !link.isRebuilding else { return .liveView }
+        if session.isTrackingActive { return .subjectTracking }
+        return session.gimbal.phoneMotionRefusal
+    }
+
+    /// The phone takes the gimbal from the headphones, as a mode choice does.
+    func stopHeadTracking() { headTrackingEnabled = false }
+
+    func requestFollowMode() -> Bool {
+        guard session.gimbal.canSetConfiguration else { return false }
+        setGimbalMode(.follow)
+        return true
+    }
+
+    func logTeach(_ event: String) {
+        session.gimbalLog("phone-control: \(event) \(session.gimbal.phoneMotionDiagnostics)")
+    }
+
     var motionSubjectTracking: Bool {
         session.isTracking || session.searchBox != nil || session.subjectBox != nil
     }
