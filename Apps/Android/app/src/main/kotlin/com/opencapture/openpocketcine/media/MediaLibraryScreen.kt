@@ -45,10 +45,12 @@ fun MediaLibraryScreen(model: AppModel, onClose: () -> Unit) {
     LaunchedEffect(controller, listed, recording, model.session.stationHost, fileAnswer) {
         if (listed && !recording) controller.servesFiles()
     }
-    // While the camera does not serve its files on this network, the page says so and how to play them.
+    // While the camera does not serve its files on this network, only clips on this phone are listed
+    // and the page says so and how to reach the rest.
     val notice = if (isLive && fileAnswer != null && controller.holdsFiles) {
         val action = model.useCameraWiFi()
-        MonitorMediaSourceNotice(MediaLibraryCopy.FILES_HELD_NOTICE, MediaLibraryCopy.USE_CAMERA_WIFI.takeIf { action != null }, action)
+        MonitorMediaSourceNotice(MediaLibraryCopy.filesHeldNotice(library.hiddenCount()),
+            MediaLibraryCopy.USE_CAMERA_WIFI.takeIf { action != null }, action, holdsFiles = true)
     } else null
     val colors = library.records(state.category).mapNotNull { it.facts.color?.toIntOrNull() }.distinct().sorted().mapNotNull { mode ->
         val label = com.opencapture.opencine.vocabulary.CameraCommands.colorLabel(mode,

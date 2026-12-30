@@ -102,7 +102,8 @@ class MediaLibraryController(
     /** The camera was asked on this connection and does not serve its files here. */
     val filesHeld: StateFlow<DJIMediaRouteAnswer?> get() = fileAnswer
     val holdsFiles: Boolean
-        get() = httpSource.answer.let { it is DJIMediaRouteAnswer.Refused || it == DJIMediaRouteAnswer.NoAnswer }
+        get() = sameConnection(session.mediaConnectionIdentity, askedConnection) &&
+            httpSource.answer.let { it is DJIMediaRouteAnswer.Refused || it == DJIMediaRouteAnswer.NoAnswer }
     /** A file request can go to the camera now, as far as this connection knows. */
     val canReachFiles: Boolean get() = isLive && !holdsFiles
     /** What the operator reads when a clip that is only on the camera cannot play here. */
@@ -119,7 +120,7 @@ class MediaLibraryController(
      */
     suspend fun servesFiles(file: MediaFile? = null): Boolean = withContext(Dispatchers.Main.immediate) {
         val connection = session.mediaConnectionIdentity
-        if (!sameConnection(connection, askedConnection)) { httpSource.reset(); fileAnswer.value = null }
+        if (!sameConnection(connection, askedConnection)) { httpSource.reset(); fileAnswer.value = null; visibilityChanged() }
         askedConnection = connection
         if (!canReachFiles) return@withContext false
         if (httpSource.answer == DJIMediaRouteAnswer.Served) return@withContext true
@@ -132,6 +133,7 @@ class MediaLibraryController(
         val kept = httpSource.answer
         if (kept != null && kept != fileAnswer.value) {
             fileAnswer.value = kept
+            visibilityChanged()
             val label = when (kept) {
                 DJIMediaRouteAnswer.Served -> "served"
                 is DJIMediaRouteAnswer.Refused -> "refused http=${kept.status}"
@@ -163,7 +165,7 @@ class MediaLibraryController(
         galleryCover?.close()
         galleryCover = session.claimMediaGalleryCover()
         sourceOwner = null
-        library.visibility(if (isLive) MonitorMediaLibraryVisibility.ALL_RECORDS else MonitorMediaLibraryVisibility.CACHED_ONLY)
+        visibilityChanged()
         if (!isLive) { library.bind(null); library.begin(); return }
         val captured = session.mediaConnectionIdentity
         val camera = session.connectedCamera?.id
@@ -187,8 +189,9 @@ class MediaLibraryController(
             finally { scope.coroutineContext[Job]?.cancel() }
         }
     }
+    /** Connected, every clip; while the camera is away or keeps its files here, only what plays from this phone. */
     fun visibilityChanged() {
-        library.visibility(if (isLive) MonitorMediaLibraryVisibility.ALL_RECORDS else MonitorMediaLibraryVisibility.CACHED_ONLY)
+        library.visibility(MonitorMediaLibraryVisibility.gallery(sourceAvailable = isLive, holdsFiles = holdsFiles))
     }
     fun refresh() {
         if (released) return

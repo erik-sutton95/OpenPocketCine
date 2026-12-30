@@ -201,10 +201,11 @@ near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
 
 Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
-the app asks the camera once whether it hands out its files there. If it does not, a notice
-at the top of Media says so, a tap on a clip gives the reason at once, and **Use Camera
-Wi-Fi** reconnects over that setup when it is saved. Browsing, favorites, delete and
-clips already on this phone keep working.
+the app asks the camera once whether it hands out its files there. If it does not, Media
+shows only the clips that play from this phone: the original or the 720p proxy, not a part
+download. A notice counts the clips that are still on the camera, and **Use Camera Wi-Fi**
+reconnects over that setup when it is saved; every clip is listed again there. Favorites and
+delete keep working for the clips shown, and Share for originals on this phone.
 
 Media retains favorites, cache state,
 playback assists and the existing delivery actions.
