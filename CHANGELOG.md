@@ -42,6 +42,8 @@ The operator-facing iOS and Android lists are in the
 
 ### Added
 
+- iOS and Android: network setup shows which Wi-Fi bands the Osmo Nano and Action 6 can join, and
+  Android warns when the phone is on 6 GHz.
 - iOS: share a clip as Original, High, Medium or Low, with the size shown first.
 - On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
   Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
@@ -97,6 +99,14 @@ The operator-facing iOS and Android lists are in the
 
 ### Fixed
 
+- iOS and Android: Multiview brings a camera out of media mode by itself, and leaving Media no
+  longer blocks the next live view.
+- iOS and Android: Remove and Reconnect stay available while a Multiview camera recovers, and
+  Remove also cancels a connection.
+- iOS and Android: Multiview looks for a camera for up to a minute after it joins the Wi-Fi, and
+  retries when the camera is not ready to pair.
+- iOS and Android: Wi-Fi packets that arrive out of order no longer freeze the picture, and a short
+  repair no longer shows "Restoring picture" or closes a tile's settings.
 - iOS and Android: on shared Wi-Fi or a hotspot, clips are requested at the camera's real address.
   A camera that does not share its files there gets a notice in Media with a way back to its own
   Wi-Fi, instead of a long wait. Untested on hardware.
