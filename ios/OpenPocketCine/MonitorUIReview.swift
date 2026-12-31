@@ -264,6 +264,9 @@ import OpenCineDJIApple
                 #endif
             case .live:
                 #if DEBUG
+                    if let voice = ProcessInfo.processInfo.environment["OPV_UI_REVIEW_VOICE"] {
+                        reviewVoice(voice, on: model)
+                    }
                     if let clip = SimulatorLiveFeed.referenceReviewClipURL {
                         Task {
                             do {
@@ -282,6 +285,22 @@ import OpenCineDJIApple
         }
 
         #if DEBUG
+            /// `OPV_UI_REVIEW_VOICE`: Voice as it listens (`listening`), hears words (`heard`) and has
+            /// taken a command (`accepted`), without a microphone.
+            static func reviewVoice(_ state: String, on model: AppModel) {
+                Task {
+                    while model.voiceMonitorTarget == nil { try? await Task.sleep(for: .milliseconds(20)) }
+                    guard let target = model.voiceMonitorTarget else { return }
+                    let note: MonitorVoiceNote? =
+                        switch state {
+                        case "heard": .init(.heard, "“Camera, start”")
+                        case "accepted": .init(.accepted, "Camera, start")
+                        default: nil
+                        }
+                    model.voiceControl.review(note, target: target)
+                }
+            }
+
             /// `ReviewLaunch(screen: .playback)`: the Media page opens its first clip once, as a tap would.
             static var opensFirstClip = false
 
