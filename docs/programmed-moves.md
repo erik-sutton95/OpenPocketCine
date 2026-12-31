@@ -6,14 +6,15 @@ tilt on a fixed camera body. Roll and translation are outside the path.
 When saved points have different zoom amounts, the take also transitions through
 those amounts. Programs with the same zoom at every point leave zoom untouched.
 
-## Phone Control and recorded moves
+## Phone Control and saved paths
 
 [Freehand replay](https://github.com/erik-sutton95/OpenPocketCine/discussions/425)
 and [phone steering](https://github.com/erik-sutton95/OpenPocketCine/discussions/358)
-share a calibrated stream of targets. The crosshair menu offers Phone Control
-for live steering. Record Move starts sampling at the current frame without
-resetting the grip or target. Motion Control opens the waypoint editor, where
-Recorded Move offers capture and playback without starting phone steering.
+share a calibrated stream of targets. The crosshair menu has one Motion Control
+entry. It opens a card with two tabs: Phone, for steering and the saved path, and
+Waypoints. Opening the card or changing tabs moves nothing: only Steer, Play path
+and Start do. The tabs are locked while anything runs. Save path starts sampling
+at the current frame without resetting the grip or target.
 Phone pan uses the stick's selfie and preview mirror direction. A change to
 that direction stops steering. Recorded poses remain in the camera frame.
 Recenter sets the current grip as neutral and slews to the center of the
@@ -25,6 +26,20 @@ Use Follow or Tilt Locked for absolute targets. On the compact 49-byte
 attitude layout the camera does not report its mode. Set it in the app and
 avoid changing it on the camera while operating.
 
+A run that cannot start says why, and the message lights up again on every tap.
+In FPV or Direction Lock the panel offers **Switch to Follow**: it sends the
+mode command, waits up to three seconds for the camera to report Follow, then
+starts what was asked for. Absolute targets stay blocked in those modes
+([#638](https://github.com/erik-sutton95/OpenPocketCine/issues/638)). On iOS,
+starting a run turns AirPods head tracking off. A run also stops with its reason
+when the reported pose does not change for 1.5 seconds while the target is at
+least 8 degrees away.
+
+Each start, refusal and stop writes one `phone-control:` line to the diagnostics
+log with the mode and its source, the attitude report's length, its mode bits,
+age and bytes. A report of an unknown length is never read as a position, so
+this line is what a new layout is mapped from.
+
 The phone stores one local take per camera. It samples reported pan, tilt and
 available zoom for up to 120 seconds. It sends bounded targets on the reachable
 arc, with a 45°/s ceiling or the camera's lower declared limit. Native pitch is
@@ -35,7 +50,7 @@ A changing lens requires a compatible mode and fresh zoom feedback throughout.
 No command starts or stops video recording.
 
 Play and the one-shot gamepad right-stick click (R3) share the selected delay.
-A remote delay starts on the press. The clock for the recorded move starts
+A remote delay starts on the press. The clock for the saved path starts
 after the return to its first pose. If the camera is facing the other way,
 a single verified turn restores the saved facing before the approach. A camera
 that has already received a turn can finish that turn after Stop, but the

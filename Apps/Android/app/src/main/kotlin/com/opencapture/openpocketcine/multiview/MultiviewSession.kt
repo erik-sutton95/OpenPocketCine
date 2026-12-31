@@ -15,6 +15,7 @@ import com.opencapture.opencine.dji.dji
 import com.opencapture.opencine.dji.SharedWiFi
 import com.opencapture.opencine.dji.restoreCameraWiFiWithRetry
 import com.opencapture.opencine.dji.DjiNative
+import com.opencapture.opencine.dji.RecordCommand
 import com.opencapture.opencine.dji.StationJoin
 import android.content.Context
 import android.os.SystemClock
@@ -81,8 +82,10 @@ import com.opencapture.opencine.dji.DjiCameraSessionAdapter
 import com.opencapture.opencine.dji.DumlFrame
 import com.opencapture.opencine.decoder.HevcDecoder
 import com.opencapture.opencine.dji.LiveViewEnablePolicy
+import com.opencapture.opencine.dji.MediaLiveResume
 import com.opencapture.opencine.dji.MultiviewControlLease
 import com.opencapture.opencine.dji.StatusExtras
+import com.opencapture.opencine.dji.StrayPlaybackExit
 import com.opencapture.opencine.dji.interruptibleDatalinkOpen
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -171,6 +174,8 @@ class MultiviewSession(
         val scopeBus = com.opencapture.opencine.runtime.ScopeSampleBus()
         val inspectorPreview = com.opencapture.opencine.runtime.InspectorPreviewPipeline(
             scopeBus, { com.opencapture.opencine.runtime.NativeGlBackend.create(it) }, "OpcTileInspector")
+        /** Opcode key of the last record command sent, where its reply arrives. */
+        private var recordReplyKey = 0
         /** Record-only control port on this tile's own link (MULTI-02); see [MultiviewTileControl]. */
         internal val controlPort = MultiviewTileControl(
             state = ::recordState,
@@ -180,14 +185,15 @@ class MultiviewSession(
                     false
                 } else {
                     lastCommandAt = SystemClock.elapsedRealtime()
-                    withContext(Dispatchers.IO) {
-                        endpoint.sendCommand(if (start) DjiNative.CMD_RECORD_START else DjiNative.CMD_RECORD_STOP)
-                    }
+                    // TimeLapse starts and stops on the shutter opcode and answers there too.
+                    val command = RecordCommand.of(start, settings.shootingMode)
+                    recordReplyKey = command.replyKey
+                    withContext(Dispatchers.IO) { endpoint.sendCommand(command.kind, command.extra) }
                     true
                 }
             },
             reply = { since ->
-                responses[RECORD_KEY]?.takeIf { it.second >= since }?.first?.let {
+                responses[recordReplyKey]?.takeIf { it.second >= since }?.first?.let {
                     it.payload.size == 1 && it.payload[0].toInt() == 0
                 }
             },
@@ -290,8 +296,14 @@ class MultiviewSession(
         var recovering: Boolean
             get() = member.recovering
             set(value) { member.recovering = value }
+        /** A repair long enough to show: the tile's copy and its editors follow this one. */
+        var restoring: Boolean
+            get() = member.restoring
+            set(value) { member.restoring = value }
         var checkForegroundDecoder = false
         var foregroundRepairAt: Long? = null
+        /** Leaves a camera's playback before this tile enables or repairs its picture. */
+        private var playbackExit = StrayPlaybackExit()
         var settings by mutableStateOf(CameraStatus())
         var pose = GimbalStickMapping()
         var poseViewFlip by mutableStateOf(false)
@@ -379,8 +391,15 @@ class MultiviewSession(
             inputOwner = decoder.claimInputOwner()
             val owner = inputOwner
             next.onVideoEpochChanged = { epoch -> decoder.advanceInputEpoch(owner, epoch) }
-            next.onReferenceDiscontinuity = { epoch -> decoder.noteReferenceDiscontinuity(owner, epoch) }
+            next.onReferenceDiscontinuity = { epoch ->
+                decoder.noteReferenceDiscontinuity(owner, epoch)
+                // A lost reference is repaired by the watchdog now, not up to a second later.
+                scope.launch { if (driver === next) onReferenceLoss?.invoke() }
+            }
         }
+
+        /** Asks the stage to run this tile's repair check now. */
+        var onReferenceLoss: (() -> Unit)? = null
 
         fun claimedInput(): Long = inputOwner
 
@@ -467,6 +486,8 @@ class MultiviewSession(
             controlLinkUp = false
             // A new link starts DJI's watchdog ladder over; the member's budget stays the coordinator's.
             recovery.reset()
+            playbackExit = StrayPlaybackExit()
+            latestSettings = latestSettings.copy(inPlayback = false)
             responses.clear()
             recordingObservation = null
             publishing = false
@@ -562,7 +583,15 @@ class MultiviewSession(
         // The camera stops video ~10 s after the last registration; this heartbeat is never
         // gated by UI or repair state.
         override suspend fun keepalive() {
-            driver?.let { driver -> withContext(Dispatchers.IO) { driver.keepalive() } }
+            driver?.let { driver ->
+                val packets = withContext(Dispatchers.IO) {
+                    driver.keepalive()
+                    driver.takePacketSequencing()
+                }
+                if (packets != null) {
+                    multiviewLog("feed: delivery tile=${index + 1} incomplete=${driver.droppedIncomplete} $packets")
+                }
+            }
         }
 
         override fun close() {
@@ -575,6 +604,36 @@ class MultiviewSession(
             scope.launch(Dispatchers.IO) { driver.startLiveView(camera.model.liveViewEnableReceiver) }
             lastEnable = SystemClock.elapsedRealtime()
             enableSends += 1
+        }
+
+        /**
+         * A camera left in playback (its own gallery, or Media closed by a disconnect) keeps sending
+         * status but refuses every live view enable. Null when it is not in playback: the watchdog
+         * ladder runs. Otherwise the tile leaves playback first, and enables once when that clears.
+         */
+        private fun leavePlayback(driver: DatalinkDriver, now: Long): MultiviewRepairStep? {
+            val statusFresh = driver.lastStatusAt?.let { now - it < LiveViewEnablePolicy.STALL_MS } == true
+            when (playbackExit.step(if (statusFresh) latestSettings.inPlayback else null)) {
+                StrayPlaybackExit.Step.CLEAR -> return null
+                StrayPlaybackExit.Step.EXIT_PLAYBACK -> {
+                    driver.exitPlayback()
+                    status = MediaLiveResume.LEAVING_PLAYBACK_TEXT
+                    multiviewLog("multiview: camera in playback, sent exit")
+                }
+                StrayPlaybackExit.Step.ENABLE_LIVE_VIEW -> {
+                    sendEnable(driver, camera ?: return null)
+                    // The stream stopped for playback, not for a fault: its ladder starts over.
+                    recovery.reset()
+                    decoder.beginIDRHold()
+                    report(MultiviewLinkStatus.AWAITING_PICTURE)
+                    multiviewLog("multiview: playback left, live view enabled")
+                }
+                StrayPlaybackExit.Step.EXHAUSTED -> {
+                    multiviewLog("multiview: camera kept playback, waiting for the operator")
+                    return MultiviewRepairStep.WaitForOperator(MediaLiveResume.STILL_IN_PLAYBACK_TEXT)
+                }
+            }
+            return MultiviewRepairStep.Handled
         }
 
         /** DJI's feed watchdog ladder on this tile's own link, once a second while it publishes. */
@@ -614,9 +673,12 @@ class MultiviewSession(
                 age(decoder.lastDecoderOutputAt)?.let { append(",\"lastDecoderOutputAge\":$it") }
                 append(",\"decoderOutputExpected\":${decoder.decoderOutputExpected}")
                 append(",\"referenceRecoveryNeeded\":${decoder.referenceRecoveryNeeded}")
+                age(decoder.lastIrapAt)?.let { append(",\"secondsSinceLastIrap\":$it") }
+                append(",\"keyframeFirst\":true")
                 append(",\"repairReady\":${decoder.isPresentationReady}")
                 append("}")
             }
+            leavePlayback(driver, now)?.let { return it }
             if (checkForegroundDecoder && udpAlive) {
                 checkForegroundDecoder = false
                 if (decoder.failedThisGeneration || presentFrozen || decoder.lastPresentedAt == null) {
@@ -646,8 +708,13 @@ class MultiviewSession(
             }
             if (action == "none") return MultiviewRepairStep.Healthy
             multiviewLog("multiview: repair action=$action snapshot=$json")
-            report(MultiviewLinkStatus.RECONNECTING)
             val camera = camera ?: return MultiviewRepairStep.Handled
+            if (action == "requestKeyframe") {
+                // Nothing broke: the last picture stays up, and the decoder takes the keyframe.
+                sendEnable(driver, camera)
+                return MultiviewRepairStep.Healthy
+            }
+            report(MultiviewLinkStatus.RECONNECTING)
             if (action == "resendLiveViewEnable") {
                 if (!decoder.isPresentationReady) return MultiviewRepairStep.Handled
                 sendEnable(driver, camera)
@@ -742,6 +809,7 @@ class MultiviewSession(
             clock = SystemClock::elapsedRealtime,
         )
         coordinator.host = screenHost
+        tiles.forEachIndexed { slot, tile -> tile.onReferenceLoss = { coordinator.checkPicture(slot) } }
     }
 
     /** The app model the screen shows this stage for (record confirmation, saved cameras). */
@@ -1039,7 +1107,6 @@ class MultiviewSession(
     companion object {
         const val LIVE_STATUS = "Live · Video mode"
         private const val IDENTITY_KEY = (0x07 shl 8) or 0x07
-        private const val RECORD_KEY = (0x02 shl 8) or 0x02
         private const val STATION_OPEN_MS = 15_000L
         private const val SUBSCRIBE_SETTLE_MS = 150L
     }

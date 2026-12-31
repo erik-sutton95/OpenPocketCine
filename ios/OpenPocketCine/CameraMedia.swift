@@ -22,7 +22,7 @@ enum MediaOperatorCopy {
     static let clipNotCached = String(localized: "This clip is not cached on the phone.")
 }
 
-/// Playback-held media list + SoftAP HTTP cache. Owned by `CameraSession`.
+/// Playback-held media list + camera HTTP cache. Owned by `CameraSession`.
 @MainActor
 final class CameraMedia {
     private let fileManager: FileManager
@@ -48,7 +48,11 @@ final class CameraMedia {
     let returnSession = MonitorMediaReturnSession()
     var resumeLiveTask: Task<Void, Never>? { returnSession.task }
     var resumeID: Int { returnSession.generation }
-    let httpSource = DJIMediaHTTPSource()
+    /// Where the owning session reaches its camera (`CameraSession.mediaRoute`).
+    var route: @MainActor () -> MediaHTTP.Route = { .cameraSoftAP }
+    private(set) lazy var httpSource = DJIMediaHTTPSource(route: { [weak self] in self?.route() ?? .cameraSoftAP })
+    /// The file answer already in the diagnostics log.
+    var fileAnswerLogged: DJIMediaRouteAnswer?
     private var colorMapCache: (cameraID: String, generation: UInt64, map: [String: Int])?
 
     private lazy var http: URLSession = {
@@ -76,6 +80,7 @@ final class CameraMedia {
         mediaService = nil
         mediaPort = nil
         httpSource.reset()
+        fileAnswerLogged = nil
     }
 
     func sharedCache(cameraID: String, sourceOwnsFavorites: @escaping () -> Bool = { false },
@@ -139,6 +144,20 @@ final class CameraMedia {
         let (data, response) = try await http.data(from: url)
         guard let http = response as? HTTPURLResponse else { throw MediaTransferError.badResponse }
         return (data, http)
+    }
+
+    /// The status of one file, headers only: a single byte is asked for, and a server that sends
+    /// the whole file anyway is cut off. Three seconds, so an address where nothing answers
+    /// is known quickly.
+    func fileStatus(url: URL) async throws -> Int {
+        var request = URLRequest(url: url)
+        request.setValue("bytes=0-0", forHTTPHeaderField: "Range")
+        request.setValue("*/*", forHTTPHeaderField: "Accept")
+        request.timeoutInterval = 3
+        let (bytes, response) = try await http.bytes(for: request)
+        bytes.task.cancel()
+        guard let http = response as? HTTPURLResponse else { throw MediaTransferError.badResponse }
+        return http.statusCode
     }
 
     /// Last 2 MiB of the original take — LRF Keys are Rec.709 even for log.
@@ -323,7 +342,7 @@ extension CameraSession {
         guard !library.browsing else { return }
         cameraMedia.cancelResumeLive()
         retireLivePictureRecoveryForMedia()
-        library.visibility = isLivePhase ? .allRecords : .cachedOnly
+        library.visibility = .gallery(sourceAvailable: isLivePhase, holdsFiles: cameraHoldsFiles)
         guard hasMediaDatalink, isLivePhase else {
             library.bind(nil)
             library.begin()
@@ -434,7 +453,8 @@ extension CameraSession {
     }
 
     func ensureThumbnail(for file: MediaFile) async {
-        guard canReachCameraMedia, thumbnailURL(for: file) == nil else { return }
+        guard canReachCameraFiles, thumbnailURL(for: file) == nil,
+            await cameraServesFiles(file) else { return }
         let operation = PocketMediaLibraryOperation(session: self, file: file)
         do {
             let destination = cameraMedia.thumbnailCacheURL(cameraID: operation.cameraID, file: file)
@@ -450,9 +470,10 @@ extension CameraSession {
     /// Retained native image fallback: the raw catalog thumbnail path and stamped storage,
     /// without a second cache writer or any image decoding in the source adapter.
     func thumbnailBytes(for file: MediaFile) async -> Data? {
+        guard await cameraServesFiles(file) else { return nil }
         let operation = PocketMediaLibraryOperation(session: self, file: file)
-        guard canReachCameraMedia, operation.canWriteWire,
-            let url = MediaHTTP.pathURL(storage: file.storage, path: file.thumbPath) else { return nil }
+        guard operation.canWriteWire,
+            let url = cameraMedia.httpSource.url(storage: file.storage, path: file.thumbPath) else { return nil }
         let source = cameraMedia
         do {
             return try await operation.library.readHostThumbnail(operation.authority) {
@@ -472,15 +493,15 @@ extension CameraSession {
         ifCurrent: @escaping @MainActor () -> Bool) async -> Data? {
         let content: MediaFile = { var value = file; value.isStarred = false; return value }()
         let library = mediaLibrary
-        guard file.kind == .photo, canReachCameraMedia,
+        guard file.kind == .photo, await cameraServesFiles(file),
             let record = library.records.first(where: {
                 var candidate = $0.payload; candidate.isStarred = false
                 return candidate == content
-            }), let url = MediaHTTP.pathURL(storage: file.storage, path: file.path) else { return nil }
+            }), let url = cameraMedia.httpSource.url(storage: file.storage, path: file.path) else { return nil }
         let operation = PocketMediaLibraryOperation(session: self, file: file)
         let source = cameraMedia
         let current: @MainActor () -> Bool = { [weak self] in
-            guard let self, self.canReachCameraMedia, operation.isCurrent, operation.canWriteWire,
+            guard let self, self.canReachCameraFiles, operation.isCurrent, operation.canWriteWire,
                 self.mediaLibraryOwner === library,
                 let present = library.record(record.asset.id) else { return false }
             var candidate = present.payload; candidate.isStarred = false
@@ -508,7 +529,10 @@ extension CameraSession {
             operation.library.completeHostTransfer(operation.authority, role: .original)
             return
         }
-        guard canReachCameraMedia else { mediaNote = MediaOperatorCopy.clipNotCached; return }
+        guard await cameraServesFiles(file) else {
+            if operation.isCurrent { mediaNote = heldFilesReason ?? MediaOperatorCopy.clipNotCached }
+            return
+        }
         let destination = cameraMedia.fileCacheURL(cameraID: operation.cameraID, file: file)
         do {
             guard let location = try await operation.library.cacheHostFile(operation.authority,
@@ -542,13 +566,13 @@ extension CameraSession {
             return mode
         }
         if let cached = shotColor(for: file) { return cached }
-        guard canReachCameraMedia else { return nil }
+        guard await cameraServesFiles(file) else { return nil }
         let range = ClipColorProfile.httpRange(fileSize: file.sizeBytes)
         let first = cameraMedia.resolvedStorage(for: file, singleSd: usesSingleSdStorage)
         let second = first == 0 ? 1 : 0
         let cap = ClipColorProfile.fileTailBytes * 3
         for storage in [first, second] {
-            guard let url = MediaHTTP.pathURL(storage: storage, path: file.path) else { continue }
+            guard let url = cameraMedia.httpSource.url(storage: storage, path: file.path) else { continue }
             do {
                 try operation.requireCurrent()
                 let (data, response) = try await cameraMedia.getRange(url: url, range: range)
@@ -615,7 +639,7 @@ extension CameraSession {
     func remotePlaybackURL(for file: MediaFile) -> URL? {
         let storage = cameraMedia.resolvedStorage(for: file, singleSd: usesSingleSdStorage)
         for path in MediaHTTP.previewPaths(file) {
-            if let url = MediaHTTP.pathURL(storage: storage, path: path) {
+            if let url = cameraMedia.httpSource.url(storage: storage, path: path) {
                 return url
             }
         }
@@ -659,7 +683,7 @@ extension CameraSession {
     var canReachCameraMedia: Bool { hasMediaDatalink && isLivePhase }
 
     /// Local cache, then the first `/v2` URL that actually answers 2xx.
-    /// Does not HEAD-probe — camera HEAD on `/v2` can sit until the session
+    /// Does not HEAD-probe: camera HEAD on `/v2` can sit until the session
     /// resource timeout and leave the player on "Buffering from camera…".
     func resolvePlaybackSource(for file: MediaFile) async -> MediaPlaybackSource? {
         localPlaybackSource(for: file)
@@ -680,7 +704,7 @@ extension CameraSession {
             }
             if candidate.path == source.path { continue }
             if out.contains(where: { $0.path == candidate.path }) { continue }
-            guard let url = MediaHTTP.pathURL(storage: candidate.storage, path: candidate.path)
+            guard let url = cameraMedia.httpSource.url(storage: candidate.storage, path: candidate.path)
             else { continue }
             out.append(
                 MediaPlaybackSource(
@@ -697,7 +721,7 @@ extension CameraSession {
         try operation.requireCurrent()
         let destination = cameraMedia.playbackCacheURL(cameraID: operation.cameraID, file: file, path: path)
         if let existing = CameraMedia.existingFile(destination) { return existing }
-        guard canReachCameraMedia else { throw MediaTransferError.timeout }
+        guard await cameraServesFiles(file) else { throw MediaTransferError.timeout }
         guard let location = try await operation.library.cacheHostFile(operation.authority,
             purpose: .playback, at: try mediaCacheAddress(destination, operation: operation),
             plan: mediaTransferPlan(file: file, path: path, operation: operation)) else {
@@ -716,7 +740,7 @@ extension CameraSession {
     ) async throws -> MediaTransferReceipt {
         let operation = authority.operation
         try operation.requireCurrent()
-        guard authority.admission.isCurrent(), canReachCameraMedia else { throw MediaTransferError.timeout }
+        guard authority.admission.isCurrent(), await cameraServesFiles(file) else { throw MediaTransferError.timeout }
         let receipt = try await operation.library.transferHostFile(operation.authority, into: sink,
             plan: mediaTransferPlan(file: file, path: path, operation: operation,
                 ifCurrent: authority.admission.isCurrent), stagingRoot: FileManager.default.temporaryDirectory)
@@ -841,7 +865,7 @@ extension CameraSession {
 
     var mediaFavoritesAreSourceOwned: Bool { cameraMedia.mediaService?.sourcePolicy?.sourceOwnsFavorites == true }
 
-    private var usesSingleSdStorage: Bool { cameraMedia.mediaService?.sourcePolicy?.singleSDStorage == true }
+    var usesSingleSdStorage: Bool { cameraMedia.mediaService?.sourcePolicy?.singleSDStorage == true }
 
     private func mediaThumbDest(_ file: MediaFile) -> URL {
         cameraMedia.thumbnailCacheURL(cameraID: mediaCameraID, file: file)

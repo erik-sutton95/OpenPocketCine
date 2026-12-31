@@ -72,11 +72,11 @@ are not supported script links.
 
 The app stays on camera Wi-Fi. If the camera network has no internet, link
 imports and refreshes need another connection, such as mobile data. Without
-one, use **Paste** or **Import file**. Your saved script still works offline.
+one, use **Copied text** or **File**. Your saved script still works offline.
 
 On the live monitor, tap **PROMPT** in View Assist to show or hide the reader.
-Hold PROMPT for text size, speed, mirroring, background opacity and live-preview
-controls. The existing camera picture and recording controls stay in place;
+Use **−** and **+** beside Play to change the speed while you read. Hold PROMPT
+for text size, speed, mirroring, background opacity and the live picture. The existing camera picture and recording controls stay in place;
 teleprompter controls never start or stop recording. Without a camera, use
 **Read** in the script manager. Opening the zoom ruler, hiding the reader
 or leaving the app pauses playback. This version uses timed scrolling without speech tracking.
@@ -199,6 +199,13 @@ selection mode, swipe up or down to scroll without changing the selection, or
 drag sideways to select a range. Hold a clip to sweep in any direction, including
 near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
+
+Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
+the app asks the camera once whether it hands out its files there. If it does not, Media
+shows only the clips that play from this phone: the original or the 720p proxy, not a part
+download. A notice counts the clips that are still on the camera, and **Use Camera Wi-Fi**
+reconnects over that setup when it is saved; every clip is listed again there. Favorites and
+delete keep working for the clips shown, and Share for originals on this phone.
 
 Media retains favorites, cache state,
 playback assists and the existing delivery actions.
@@ -377,6 +384,12 @@ one command is enabled and you return to the same camera and mode without reconn
 Locking the monitor, leaving the app or starting a live stream turns listening off. Use the
 monitor's zoom control to change optical lenses on Pocket 4 Pro.
 
+While Voice listens, a note at the top of the picture says what to say now: “Camera, start”
+when idle, “Camera, stop” while recording. It shows the words as the phone hears them. A taken
+command turns green with a check and a tap you can feel, then the camera's answer follows.
+Say the command on its own, then pause: start and stop act right after it. Presets take a
+moment longer.
+
 While Voice is armed, the mic stays visible when you collapse View Assist.
 Tap **Voice** again to stop listening.
 
@@ -501,7 +514,9 @@ window). Auto on a clip reads `com.dji.camera.ColorGammaSxS`
 from the original take like iOS — not the LRF/XRF sidecar (Rec.709 even
 for log). Shot color is stored with the cached clip. A **Proxy** tag means
 only the 720p sidecar is on the phone. Storage **Full Resolution Caching**
-matches iOS. Pocket 3 `/v2` is storage 0; the newest catalog page lists
+matches iOS: the proxy plays while the original comes down, and the player and
+the gallery both show **Saving full quality** with its progress and speed.
+Pocket 3 `/v2` is storage 0; the newest catalog page lists
 after a take even if enter-playback ACKs E0. Share/save is the original
 camera file — LUT bake, Bake exposure, and Convert log are iOS only.
 Sharing is unavailable on Android. Experimental **Multiview** opens from the grid
@@ -541,43 +556,47 @@ bottom screen edge.
 
 1. Mount the camera on a tripod. Select **Follow** or **Tilt Locked** and
    turn off subject tracking. Hold your phone steady with
-   its screen facing you. Tap the **crosshair above the joystick → Phone Control**.
-   Turn your phone to pan and tip it to tilt. **Stop** ends steering.
+   its screen facing you. Tap the **crosshair above the joystick → Motion Control**
+   and pick the **Phone** tab. Nothing moves yet. Tap **Steer**, then turn your phone
+   to pan and tip it to tilt. **Stop** ends steering.
    At **Tilt limit** or **Pan limit**, reverse the phone to move back.
    You can still steer the other axis. Steering alone has no recording
    timer and does not start camera REC.
-2. To save the move, tap **Record Move** when you reach the starting frame.
+   If it cannot start, the line above the buttons says why. In FPV or Direction Lock tap
+   **Switch to Follow**: steering starts once the camera is in Follow.
+2. To save the path, tap **Save path** when you reach the starting frame.
    Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
-   control when the display says **Move + zoom**. **Recenter** aims at the center
+   control when the display says **Saving path and zoom**. **Recenter** aims at the center
    of the current facing and makes your current grip neutral. To leave
    Phone Control and use the camera's own recenter, double-tap the joystick
    with **Double-tap** set to **Recenter**.
 3. Hold the final framing briefly so the camera can report the last zoom
-   setting. Tap **Stop & Save** to replace this camera's move on the phone.
-   **Cancel** keeps the previous move. At 120 seconds steering stops and
+   setting. Tap **Stop & Save** to replace this camera's path on the phone.
+   **Cancel** keeps the previous path. At 120 seconds steering stops and
    the app waits for you to save or cancel.
 4. Put the phone down with the app open. Start video REC separately if you
    want footage. Choose **Now** or a delay of 3, 5, 10 or 20 seconds and
-   tap **Play Move**. For a remote start, pair a gamepad and choose **Arm R3**.
+   tap **Play path**. For a remote start, pair a gamepad and choose **Arm R3**.
    Step into the scene and click the right stick. The delay starts on that
    click. The camera returns to the first framing before the timed move.
 5. Stop on screen, click R3 again during a remote take, or take over with
    the joystick. Check the framing before another take. Video REC stays
    under your control.
 
-To open a saved move later, tap **crosshair → Motion Control → Recorded Move**.
+To open a saved path later, tap **crosshair → Motion Control → Phone**. The tabs
+are locked while the phone steers or a move plays.
 If subject tracking is active, tap **Stop Tracking** first. After the trigger
 and any delay, the camera turns back to the saved facing, settles, then
 returns to the starting frame. A turn in progress can finish even if you
 stop the move. Pan follows the same selfie and Mirror settings as the joystick. If that
-direction changes while steering, start Phone Control again to set neutral.
+direction changes while steering, tap **Steer** again to set neutral.
 When the phone points straight up or down, pan holds until the phone can
 measure direction again. Tilt remains active.
 
-To film a saved move, start camera **REC** separately, then tap **Play Move**.
-The REC prompt keeps the saved move and selected delay visible when you return.
+To film a saved path, start camera **REC** separately, then tap **Play path**.
+The REC prompt keeps the saved path and selected delay visible when you return.
 If it opens while you're capturing a path, steering stops. Choose **Save**
-to keep a valid take or **Cancel** to keep your previous move.
+to keep a valid take or **Cancel** to keep your previous path.
 
 The phone saves the camera's reported positions and timing. Keep the camera
 base still and the phone awake and connected. Timing and framing can vary.
@@ -723,11 +742,14 @@ conversion cube. See the
 Movies/OpenPocketCine. If Android cannot prepare a file for sharing, the app
 shows an error. Camera originals remain unchanged.
 
+Share always sends the camera file unchanged and says so under **Quality**.
+Smaller versions, baked LUTs and converted log are on iPhone only for now.
+
 ### Upcoming share destinations
 
-Share shows Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as **Coming soon**. These destinations are previews of planned
-support and cannot be selected yet. Use the available destinations to share now.
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in a **Coming later** line. They cannot be selected yet. Use the
+available destinations to share now.
 
 ### On-screen joystick feel
 
@@ -754,4 +776,3 @@ send optional crash, error and feed-dropout reports. This also applies after an
 update if you have never made that choice. Enable or Not now is remembered;
 updates do not ask again after a decision. You can change the choice in
 **Operator Setup → System → Automatic error reports**. The prompt keeps both
-choices in a vertical button stack and scrolls when screen space is limited.

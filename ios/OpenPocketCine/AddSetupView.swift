@@ -58,6 +58,7 @@ private struct PocketSetupDestination: View {
         StationNetworkSetupView(
             context: .camera(camera), brand: PocketStationNetwork.brand,
             services: PocketStationNetwork.services, scan: model.networkScan(camera),
+            cameraNotes: PocketStationNetwork.notes(camera),
             save: { network in
                 done(RouteDraft(
                     kind: network.hotspot ? .phoneHotspot : .infrastructureNetwork,
@@ -83,6 +84,13 @@ private struct PocketSetupDestination: View {
 enum PocketStationNetwork {
     static let brand = StationNetworkBrand(
         appName: "OpenPocketCine", cameraFamily: "Osmo", cameraNetworkPrefix: "osmo")
+
+    /// What this saved camera needs from a shared network, when its Wi-Fi limits are known.
+    static func notes(_ camera: SavedCamera) -> [CameraNetworkNote] {
+        let model = CameraModel.resolve(
+            modelId: nil, name: camera.model, brand: .of(address: nil, name: camera.model))
+        return (model.stationWiFi?.note(camera: model.name)).map { [$0] } ?? []
+    }
 
     static var services: StationNetworkServices {
         StationNetworkServices(

@@ -13,7 +13,7 @@ import OpenCineFrameIOApple
 /// Operator-facing Settings help. Never name a sister app or another camera brand.
 enum SettingsHelpCopy {
     static let currentTransport =
-        String(localized: "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build.")
+        String(localized: "Pocket uses Bluetooth to pair, then Wi-Fi for the picture: the camera's own Wi-Fi, a Wi-Fi network you both join, or this device's hotspot. USB-C and HDMI capture are not in this build.")
     static let themeHelp =
         String(localized: "Charcoal field-monitor chrome with Sky Blue accents, tuned for low reflection on set.")
 }

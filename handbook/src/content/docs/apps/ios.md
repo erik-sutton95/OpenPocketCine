@@ -33,8 +33,8 @@ Markdown file, or load a direct HTTPS text link. Review the preview before
 are not supported script links.
 
 On the live monitor, tap **PROMPT** in View Assist to show or hide the reader.
-Hold PROMPT for text size, speed, mirroring, background opacity and live-preview
-controls. The existing camera picture and recording controls stay in place;
+Use **−** and **+** beside Play to change the speed while you read. Hold PROMPT
+for text size, speed, mirroring, background opacity and the live picture. The existing camera picture and recording controls stay in place;
 teleprompter controls never start or stop recording. Without a camera, use
 **Read** in the script manager. Opening the zoom ruler, hiding the reader
 or leaving the app pauses playback. This version uses timed scrolling without speech tracking.
@@ -151,6 +151,13 @@ selection mode, swipe up or down to scroll without changing the selection, or
 drag sideways to select a range. Hold a clip to sweep in any direction, including
 near the top or bottom of the gallery to autoscroll; lift your finger to stop.
 Selection circles appear only while selecting.
+
+Clips play, download and share over the camera's own Wi-Fi. On a Wi-Fi or Hotspot setup
+the app asks the camera once whether it hands out its files there. If it does not, Media
+shows only the clips that play from this phone: the original or the 720p proxy, not a part
+download. A notice counts the clips that are still on the camera, and **Use Camera Wi-Fi**
+reconnects over that setup when it is saved; every clip is listed again there. Favorites and
+delete keep working for the clips shown, and Share for originals on this phone.
 
 Media retains favorites, cache state,
 playback assists and the existing delivery actions. Cached availability refreshes
@@ -453,14 +460,17 @@ space after rotation or resizing, including saved positions. Long-press a View A
   cached clip, so it still binds when the camera is disconnected. A **Proxy**
   tag means only the 720p sidecar is on the phone — connect to share the
   original. Storage **Full Resolution Caching** (on by default) also caches
-  the original when you open a clip. Proxies download incrementally to disk
-  to keep the interface responsive. LUT bake on export can include the
-  LUT exposure pull (Bake exposure under Bake LUT; on by default).
-  Convert log (off by default, exclusive with Bake LUT) offers an **Output
+  the original when you open a clip. The proxy plays while it does, and the
+  player and the gallery both show **Saving full quality** with its progress
+  and speed. Proxies download incrementally to disk
+  to keep the interface responsive. **Share** opens one page: where to send
+  the clips, the look, the quality, and the file details last. A baked LUT can
+  include the LUT exposure pull (Bake exposure; on by default).
+  Convert log offers an **Output
   curve** choice: D-Log or D-Log2 for the whole selection. Clips already on
   that curve keep their pixels; other log clips are converted and tagged with
   the destination curve. This is a technical transform, not a look.
-  Camera originals stay untouched. Rec.709 stays Bake LUT; D-Log M is not converted.
+  Camera originals stay untouched. For Rec.709 bake a LUT; D-Log M is not converted.
 - Optional Frame.io upload when you add your own Adobe keys (Platform API v4)
 - Apple Watch companion: live preview, timecode, storage, camera battery,
   record / shutter. Preview works with AF-S and all image assists off, and
@@ -545,37 +555,41 @@ bottom or left edge with a highlighted selection, without tab boxes.
 **Phone Control (experimental)** lets you pan and tilt directly from Live View.
 
 1. Mount the camera on a tripod. Select **Follow** or **Tilt Locked** and
-   turn off subject tracking and AirPods head tracking. Hold your phone steady with
-   its screen facing you. Tap the **crosshair above the joystick → Phone Control**.
-   Turn your phone to pan and tip it to tilt. **Stop** ends steering.
+   turn off subject tracking. Starting turns AirPods head tracking off. Hold your phone steady with
+   its screen facing you. Tap the **crosshair above the joystick → Motion Control**
+   and pick the **Phone** tab. Nothing moves yet. Tap **Steer**, then turn your phone
+   to pan and tip it to tilt. **Stop** ends steering.
    At **Tilt limit** or **Pan limit**, reverse the phone to move back.
    You can still steer the other axis. Steering alone has no recording
    timer and does not start camera REC.
-2. To save the move, tap **Record Move** when you reach the starting frame.
+   If it cannot start, the line above the buttons says why. In FPV or Direction Lock tap
+   **Switch to Follow**: steering starts once the camera is in Follow.
+2. To save the path, tap **Save path** when you reach the starting frame.
    Try a slow turn, hold for two seconds, then turn back faster. Use the zoom
-   control when the display says **Move + zoom**. **Recenter** aims at the center
+   control when the display says **Saving path and zoom**. **Recenter** aims at the center
    of the current facing and makes your current grip neutral. To leave
    Phone Control and use the camera's own recenter, double-tap the joystick
    with **Double-tap** set to **Recenter**.
 3. Hold the final framing briefly so the camera can report the last zoom
-   setting. Tap **Stop & Save** to replace this camera's move on the phone.
-   **Cancel** keeps the previous move. At 120 seconds steering stops and
+   setting. Tap **Stop & Save** to replace this camera's path on the phone.
+   **Cancel** keeps the previous path. At 120 seconds steering stops and
    the app waits for you to save or cancel.
 4. Put the phone down with the app open. Start video REC separately if you
    want footage. Choose **Now** or a delay of 3, 5, 10 or 20 seconds and
-   tap **Play Move**. For a remote start, pair a gamepad and choose **Arm R3**.
+   tap **Play path**. For a remote start, pair a gamepad and choose **Arm R3**.
    Step into the scene and click the right stick. The delay starts on that
    click. The camera returns to the first framing before the timed move.
 5. Stop on screen, click R3 again during a remote take, or take over with
    the joystick. Check the framing before another take. Video REC stays
    under your control.
 
-To open a saved move later, tap **crosshair → Motion Control → Recorded Move**.
+To open a saved path later, tap **crosshair → Motion Control → Phone**. The tabs
+are locked while the phone steers or a move plays.
 If subject tracking is active, tap **Stop Tracking** first. After the trigger
 and any delay, the camera turns back to the saved facing, settles, then
 returns to the starting frame. A turn in progress can finish even if you
 stop the move. Pan follows the same selfie and Mirror settings as the joystick. If that
-direction changes while steering, start Phone Control again to set neutral.
+direction changes while steering, tap **Steer** again to set neutral.
 When the phone points straight up or down, pan holds until the phone can
 measure direction again. Tilt remains active.
 
@@ -680,6 +694,12 @@ the monitor, leaving the app or starting a live stream turns listening off.
   last successful recall. In a fresh session, next starts at the first preset and previous at
   the last. The list does not wrap.
 
+While Voice listens, a note at the top of the picture says what to say now: “Camera, start”
+when idle, “Camera, stop” while recording. It shows the words as the phone hears them. A taken
+command turns green with a check and a tap you can feel, then the camera's answer follows.
+Say the command on its own, then pause: start and stop act right after it. Presets take a
+moment longer.
+
 While Voice is armed, the mic stays visible when you collapse View Assist.
 Tap **Voice** again to stop listening.
 
@@ -749,11 +769,28 @@ fix did not calibrate those controls. This limitation concerns exposure math,
 not the choice of the official D-Log M conversion cube. See the
 [D-Log M investigation](https://github.com/erik-sutton95/OpenPocketCine/blob/main/docs/pocket3-dlogm-curve.md).
 
+### Share quality
+
+A clip leaves as it was shot unless you ask for something else. Share remembers
+your last look and quality.
+
+- **Original** is the camera file, unchanged, in its own format. It is offered
+  for **As shot** only, because a baked LUT or converted log is a new picture.
+- **High** keeps the full picture size at about the clip's own bit rate.
+- **Medium** keeps the full size at about half the bit rate.
+- **Low** is 1080p, for sending and reviewing.
+
+The last three are encoded again as HEVC, and 10-bit clips stay 10-bit. Audio is
+copied. Share shows the size before you start: exact for Original, an estimate
+for the others. If a clip cannot be moved into the format you picked under **File
+details**, Share says so and leaves the clip alone; choose **Same as clip** to
+send the original.
+
 ### Upcoming share destinations
 
-Share shows Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
-Vimeo Review as **Coming soon**. These destinations are previews of planned
-support and cannot be selected yet. Use the available destinations to share now.
+Share names Google Drive, Dropbox, NAS (SMB), LucidLink, Backblaze B2 and
+Vimeo Review in a **Coming later** line. They cannot be selected yet. Use the
+available destinations to share now.
 
 ### On-screen joystick feel
 

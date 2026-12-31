@@ -3,7 +3,7 @@ title: HTTP media
 description: SoftAP /v2 file fetch, media list, delete, and favorite/star.
 ---
 
-Once the phone is on the camera [SoftAP](../wifi/), stills and clips are fetched over HTTP. Listing, delete, and star stay on [DUML](../commands/).
+Stills and clips are fetched over HTTP, normally on the camera [SoftAP](../wifi/). Listing, delete, and star stay on [DUML](../commands/).
 
 ## File fetch
 
@@ -16,6 +16,13 @@ GET http://192.168.2.1/v2?storage={0|1}&path=
 | Thumbnails | `MISC/THM/…/.scr` (JPEG) |
 | Internal handle bit `0x40000000` | storage 1 |
 | Pocket 3 (single microSD) | always storage 0, even when the handle has that bit |
+
+On a Wi-Fi or hotspot setup the camera is not at `192.168.2.1`. The apps send every
+`/v2` request to the address the camera answered on there. Whether a body serves
+`/v2` at that address is unmeasured, so the apps ask once per connection for one byte
+of a listed clip (`Range: bytes=0-0`, 3 seconds, never while recording). A refusal or
+no answer means the files stay on the camera: Media then shows only the clips that play from
+the phone and says so, while listing, delete and star keep working over DUML. The answer is in the diagnostics log as `camera files on`.
 
 Do not put camera paths or captured filenames that include secrets into issues.
 

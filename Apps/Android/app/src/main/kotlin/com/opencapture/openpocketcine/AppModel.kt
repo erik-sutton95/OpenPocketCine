@@ -15,6 +15,7 @@ import com.opencapture.opencine.cameracontrols.OperatorSetupModel
 import com.opencapture.opencine.cameracontrols.GimbalChromeHost
 import com.opencapture.opencine.cameracontrols.TeachRepeatCamera
 import com.opencapture.opencine.cameracontrols.TeachRepeatController
+import com.opencapture.opencine.cameracontrols.TeachRepeatGate
 import com.opencapture.opencine.dji.motion
 import com.opencapture.opencine.motion.GimbalWaypoint
 import com.opencapture.opencine.cameracontrols.GimbalGamepadDriver
@@ -40,6 +41,7 @@ import com.opencapture.opencine.vocabulary.GimbalDoubleTap
 import com.opencapture.opencine.vocabulary.GimbalMode
 import com.opencapture.opencine.vocabulary.GimbalRamp
 import com.opencapture.opencine.vocabulary.GimbalSpeed
+import com.opencapture.opencine.vocabulary.MotionRefusal
 import com.opencapture.opencine.vocabulary.VideoFormat
 import com.opencapture.openpocketcine.bridge.SwiftCore
 import com.opencapture.opencine.appkit.AppIntegration
@@ -74,7 +76,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import com.opencapture.opencine.cameracontrols.PortraitFeedAspect
 import com.opencapture.monitorui.MonitorAssistTool
 import com.opencapture.opencine.runtime.InspectorPreviewPipeline
@@ -579,7 +583,11 @@ class AppModel(
     // GimbalChromeHost (camera-controls): the gimbal chrome reads these host values and reaches the session through the rest.
     private val taughtMotion = TeachRepeatController(appContext,
         appContext.getSharedPreferences("openpocketcine.motion", Context.MODE_PRIVATE),
-        keyPrefix = "OpenPocketCine.recordedMove.v1.") { teaching ->
+        keyPrefix = "OpenPocketCine.recordedMove.v1.", gate = object : TeachRepeatGate {
+            override val refusal get() = if (canDriveGimbalPad()) session.phoneMotionRefusal else MotionRefusal.LiveView
+            override fun requestFollow() = session.requestFollowMode()
+            override fun log(event: String) = session.logPhoneMotion(event)
+        }) { teaching ->
         val body = session.connectedCamera ?: return@TeachRepeatController null
         val motion = body.model.motion ?: return@TeachRepeatController null
         val drive = session.beginPhoneMotion(teaching) ?: return@TeachRepeatController null
@@ -590,7 +598,6 @@ class AppModel(
                 liveGimbalPanel == LiveGimbalPanel.EDITOR && connectedCameraId == key
             override val maxZoom get() = drive.maxZoom
             override val zoomReceivedAt get() = drive.zoomReceivedAt
-            override val intervalMs = 50L
             override suspend fun prepareFacing(selfie: Boolean) = drive.prepareFacing(selfie)
             override suspend fun feedback() = drive.feedback()
             override suspend fun aim(target: GimbalWaypoint, zoom: Double?) = drive.aim(target, zoom)
@@ -667,6 +674,27 @@ class AppModel(
 
     /** Connects a saved camera over its preferred setup (stress drivers). */
     fun reconnect(camera: SavedCamera) = cameras.connect(camera)
+
+    /**
+     * Reconnects the connected camera over its saved Camera Wi-Fi setup, as its chip on the cameras
+     * page does (iOS `AppModel.useCameraWiFi`). Null without one.
+     */
+    fun useCameraWiFi(): (() -> Unit)? {
+        val id = session.connectedCamera?.id ?: return null
+        val camera = cameras.state.value.saved.firstOrNull { it.id == id } ?: return null
+        val route = camera.routes.firstOrNull { it.kind == RouteKind.CAMERA_ACCESS_POINT } ?: return null
+        return {
+            // Leave Media as Back does, so the camera is out of playback before the link moves. A
+            // camera that does not answer the exit is reconnected anyway after the deadline.
+            shell.dismissCover()
+            scope.launch {
+                withTimeoutOrNull(6_000) {
+                    do delay(100) while (session.browsingMedia || session.status.value.inPlayback)
+                }
+                if (session.connectedCamera?.id == id) cameras.connect(camera, route.id)
+            }
+        }
+    }
 
     /**
      * Add setup's camera scan, or null when the camera is not nearby or already in use. Stamped

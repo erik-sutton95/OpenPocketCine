@@ -32,7 +32,7 @@ final class CameraSession {
     var phase: ConnectionPhase = .idle {
         didSet {
             if oldValue != phase {
-                teachRepeat.cancel()
+                teachRepeat.interrupt()
                 onChromePublished?()
                 controlSeam?.sessionDidChange()
                 connectPhaseChanged()
@@ -205,7 +205,7 @@ final class CameraSession {
     @ObservationIgnored private let ble = DjiAppleBluetoothLink(host: .pocket)
     @ObservationIgnored var datalink: DjiAppleDatalink? {
         willSet {
-            if newValue !== datalink { teachRepeat.cancel() }
+            if newValue !== datalink { teachRepeat.interrupt() }
         }
         didSet {
             if oldValue !== datalink {
@@ -382,6 +382,8 @@ final class CameraSession {
             uniquingKeysWith: { _, latest in latest })
     }
     var mediaIOCacheRevision: UInt64 = 0
+    /// Moves when the answer to "does this camera serve its files here" changes (`cameraHoldsFiles`).
+    var mediaFileAnswerRevision: UInt64 = 0
     var mediaCacheRevision: UInt64 { mediaIOCacheRevision &+ (mediaLibraryOwner?.cacheRevision ?? 0) }
     @ObservationIgnored let cameraMedia: CameraMedia
     /// Last tap-to-focus point in feed-normalized 0…1. Always drawn when not tracking.
@@ -578,6 +580,7 @@ final class CameraSession {
         self.subjectTrackingTiming = subjectTrackingTiming ?? .continuous
         self.cameraMedia = cameraMedia ?? CameraMedia()
         self.decoder = sharedDecoder ?? HevcDecoder()
+        self.cameraMedia.route = { [weak self] in self?.mediaRoute ?? .cameraSoftAP }
         if sharedDecoder != nil, controlsOnly {
             isMultiviewBorrowed = true
             isMultiviewControlsOnly = true
@@ -838,6 +841,13 @@ final class CameraSession {
         cameraReportedCapture = CameraStatus()
         // Before the link closes: do not leave the camera on Fast for the next session.
         gimbal.restorePrepNow()
+        // Nor in playback: it would refuse live view to the next session, on any phone.
+        if MediaLiveResume.exitsBeforeDisconnect(
+            browsing: isBrowsingMedia, inPlayback: status.inPlayback, recording: status.isRecording)
+        {
+            sendExitPlayback()
+            ControlLiveLog.line("media: disconnect, sent playback exit")
+        }
         cameraPathLease?.end()
         cameraPathLease = nil
         let outgoingIncidentSource = incidentSessionSource
@@ -1812,7 +1822,7 @@ final class CameraSession {
     }
 
     /// Explicit start or stop. Callers go through `control`, which checks the reported
-    /// state first. SuperNight / Low-Light is video. Pocket 3 TimeLapse uses `0x02/0x01`.
+    /// state first. SuperNight / Low-Light is video. TimeLapse uses `0x02/0x01`.
     /// The rec button stays disabled (`controlBusy`) until the ACK or the
     /// `rec_state` telemetry confirms — record must never lie.
     func setRecording(_ start: Bool, onStage: (@MainActor (ControlWireEvent) -> Void)? = nil) {
@@ -1830,7 +1840,7 @@ final class CameraSession {
             mode: mode, model: connectedCamera?.model, isRecording: !start)
         controlBusy = true
         let name: String
-        if connectedCamera?.model.isPocket3 == true, mode?.usesShutterTriggerOnPocket3 == true {
+        if mode?.usesShutterTrigger == true {
             name = start ? "TimeLapse" : "Stop"
         } else {
             name = start ? "Record" : "Stop"
@@ -3747,7 +3757,8 @@ final class CameraSession {
                 logFeedObserve(snap: snap, watchdog: action)
             }
             return
-        case .resendLiveViewEnable:
+        // This view repairs a lost reference in its decoder repair (`keyframeFirst` stays off).
+        case .resendLiveViewEnable, .requestKeyframe:
             gimbal.endStick(cancelMove: true)
             let line =
                 feedWatchdog.stallLogLine(snap) + " stickHeld=\(gimbal.stickHeld ? 1 : 0)"
@@ -4769,6 +4780,7 @@ final class CameraSession {
     private func resetMediaSession(ifCurrent: () -> Bool) {
         guard ifCurrent() else { return }
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         guard ifCurrent() else { return }
         mediaLibraryOwner?.bind(nil)
         guard ifCurrent() else { return }
@@ -4780,6 +4792,7 @@ final class CameraSession {
     func clearMediaCache() async throws {
         let library = mediaLibrary
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         library.bind(nil)
         let token = library.actionToken
         try await cameraMedia.clearCache(cameraID: mediaCameraID, preservingCatalog: true)
@@ -4794,6 +4807,7 @@ final class CameraSession {
     func clearAllCamerasMediaCache() async throws {
         let library = mediaLibrary
         cameraMedia.resetSession()
+        mediaFileAnswerRevision &+= 1
         library.bind(nil)
         let token = library.actionToken
         try await cameraMedia.clearAllCamerasCache()
@@ -5016,7 +5030,7 @@ final class CameraSession {
 
 extension CameraSession: DjiAppleGimbalHost {
     var phoneSteeringOrTeaching: Bool { teachRepeat.steering || teachRepeat.teaching }
-    func cancelTeachRepeat() { teachRepeat.cancel() }
+    func cancelTeachRepeat() { teachRepeat.interrupt() }
     var gimbalLink: (any DjiAppleGimbalLink)? { datalink }
     var isLivePhase: Bool { phase == .live }
     var cameraModel: CameraModel? { connectedCamera?.model }

@@ -83,7 +83,7 @@ import OpenCineDJIApple
             return
         }
         // Keep group recording on the same mode-aware wire path as the single-camera record
-        // button. Pocket 3 TimeLapse uses 0x02/0x01 for both start and stop; the generic record
+        // button. TimeLapse uses 0x02/0x01 for both start and stop; the generic record
         // opcode is rejected when that mode is active.
         let frame = CaptureCommand.frame(
             mode: currentShootingMode, model: tile.camera?.model, isRecording: !start)

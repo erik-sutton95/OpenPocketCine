@@ -107,7 +107,7 @@ import OpenCineDJIApple
             model.session.setWhiteBalanceCustom(kelvin: 5600, tint: 0)
             model.session.setWhiteBalanceCustom(kelvin: 5700, tint: 0)
             switch event {
-            case 0: tile.recovering = true
+            case 0: tile.restoring = true
             case 1: tile.camera = nil
             case 2: tile.driver = DjiAppleDatalink(port: 9010, tcpPoke: false, pairingToken: "")
             default: tile.controlHost = nil

@@ -151,6 +151,34 @@ Before mutating the decoder, the same owner rechecks explicit loss atomically:
 a fresh IRAP may already have restored references since the watchdog tick. If
 so, it rolls back the unspent action without sending a speculative enable.
 
+**A lost picture in a Multiview tile asks for a keyframe first.** A tile sets
+`keyframeFirst`: a known loss with a decoder that still works is answered with
+`requestKeyframe`, one `0x09/0xa8` and no decoder rebuild. The enable stays the
+only picture request there is, and the watchdog still owns it. The check runs as
+soon as the loss is seen, not up to a second later, under every gate above:
+path, readiness, the GOP window of an unanswered enable, all SET, zoom, focus and
+stick graces, and the cooldown. Losses in a row send at most one enable a second
+(`minimumKeyframeInterval`). No IRAP within `keyframeResendInterval` (2 s) moves
+to the decoder repair without waiting for the rest of the 8 s window; a failed or
+silent decoder goes there at once. The tile keeps its last picture and shows
+nothing for this request, and only a repair longer than about 1.5 s shows
+"Restoring picture" or closes the tile's editors. The single-camera view keeps
+the decoder repair above.
+
+A lost packet is told from a late one first. In a picture that declares its size,
+the packets after a missing one wait in a window of 16 packets
+(`HevcDepacketizer.reorderLimit`, about one picture). The missing packet completes
+the picture, or the window gives up and the loss is reported as before. Nothing
+waits while packets arrive in order or between two pictures, no timer is
+involved, and a packet that arrives twice is ignored. This is shared by the
+single-camera view and Multiview.
+
+**Playback.** A camera in playback keeps sending status and refuses every
+enable, so a tile that sees the playback bit sends the exit (`02/0C`) before any
+repair, holds enables until the bit clears, then enables once and starts its
+ladder over. After eight exits it stops and tells the operator. Disconnecting
+from Media, and opening Multiview from it, send the exit before the link closes.
+
 The [physical follow-up](audits/2026-09-20-physical-connection-followup.md)
 recorded three 2.3–3.1-second loss holds before this correction. Those traces
 establish avoidable policy delay, not the radio or packet-order cause of loss.

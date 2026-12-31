@@ -245,7 +245,7 @@ fun MediaPlayerScreen(files: List<MediaFile>, startingAt: MediaFile, controller:
         com.opencapture.openpocketcine.assists.AssistInspectorImagePreview(tool, model.assist, model, model.lutSelection, resolvedColor, true)
     })
     val operations = com.opencapture.opencine.appkit.MonitorOperatorPlaybackOperations<MediaFile, PocketPlaybackLook>(
-        cacheOriginal = playbackOriginalCache(controller.isLive) { file -> controller.download(file) },
+        cacheOriginal = playbackOriginalCache(controller.canReachFiles) { file -> controller.download(file) },
         delete = if (controller.canDelete(active)) { { record -> controller.delete(record.payload) == record.asset.id } } else null,
         favorite = { record -> controller.toggleFavorite(record.payload) })
     val backdrop = rememberMonitorBackdropFeed(active.id, enabled = state?.ready == true)
@@ -266,7 +266,7 @@ fun MediaPlayerScreen(files: List<MediaFile>, startingAt: MediaFile, controller:
                         playback != null && playback === current.playback && playback.state.value.ready &&
                             playback.state.value.active?.asset?.id == record.asset.id
                     }?.let { current -> current.native.bufferedThroughSeconds(current.playback.state.value.token) },
-                    transfer = state?.look?.transfer)
+                    transfer = state?.look?.transfer, unavailableReason = controller.heldFilesReason)
             }, nativeAudio = { player -> composition?.takeIf { it.playback === player }?.audio },
             close = onClose, share = { record -> onDeliver(record.payload) },
             referenceAction = {
@@ -302,6 +302,6 @@ fun MediaPlayerScreen(files: List<MediaFile>, startingAt: MediaFile, controller:
  * Full Resolution Caching pulls the original while a live clip plays (PAB-M-54). The DJI browse
  * offers no source transfer service; the controller downloads over the camera's HTTP host.
  */
-internal fun playbackOriginalCache(isLive: Boolean, download: suspend (MediaFile) -> Unit):
+internal fun playbackOriginalCache(reachable: Boolean, download: suspend (MediaFile) -> Unit):
     (suspend (com.opencapture.opencine.appkit.MonitorMediaRecord<MediaFile>) -> Unit)? =
-    if (isLive) { { record -> download(record.payload) } } else null
+    if (reachable) { { record -> download(record.payload) } } else null

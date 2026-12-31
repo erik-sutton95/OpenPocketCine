@@ -42,18 +42,26 @@ The operator-facing iOS and Android lists are in the
 
 ### Added
 
+- iOS and Android: network setup shows which Wi-Fi bands the Osmo Nano and Action 6 can join, and
+  Android warns when the phone is on 6 GHz.
+- iOS: share a clip as Original, High, Medium or Low, with the size shown first.
 - On supported iPhones and Android phones, tap Voice in View Assist to listen for commands.
   Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
   preset while the camera is idle. Long-press Voice to choose which commands to allow in
   Settings under Controls.
+  Voice acts right after the command instead of seconds later. The monitor shows what to say,
+  the words it hears and a check when it takes a command. Untested on hardware.
 - Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
-  Record Move saves a path with pauses and supported zoom changes. Replay from
-  Motion Control immediately, after a delay or with a paired gamepad's right
-  stick. Start video recording separately.
+  Motion Control is one card with Phone and Waypoints tabs. Save path keeps a move
+  with pauses and supported zoom changes; Play path repeats it immediately, after a
+  delay or with a paired gamepad's right stick. Start video recording separately.
+  When it cannot start, Phone Control says why and offers Switch to Follow in FPV and
+  Direction Lock. It stops with a message when the gimbal does not follow.
 - Teleprompter on iOS and Android: preview pasted text, TXT/Markdown files or
   direct HTTPS script links before saving offline. PROMPT in View Assist shows
   the reader over the live picture; hold it for opacity, preview, size, speed
-  and mirror controls. Camera recording stays with the existing monitor controls.
+  and mirror controls. Buttons beside Play change the speed while you read.
+  Camera recording stays with the existing monitor controls.
 - iOS and Android: Multiview's LAYOUT button opens a layout picker with Center stage, Side by
   side (two cameras, each 16:9) and 2 × 2, in place of the Grid and Center stage toggle. Press,
   hold and drag a tile onto another to trade places; the letters follow the tiles, and the order
@@ -81,6 +89,10 @@ The operator-facing iOS and Android lists are in the
 
 ### Changed
 
+- iOS and Android: Share is one page with Send to, Look, Quality and File details. As shot is the
+  default. On iPhone and iPad the last look and quality are remembered.
+- iOS and Android: the second download of an open clip is called Saving full quality and shows its
+  progress in the player.
 - iOS and Android: false color and zebra take turns, so turning one on turns the other off.
 - iOS and Android: peaking has a 0 to 100% sensitivity slider instead of three steps, and a Mono
   background switch. iOS also adds Yellow.
@@ -91,6 +103,37 @@ The operator-facing iOS and Android lists are in the
 
 ### Fixed
 
+- iOS: in Multiview with four cameras, the strip of other cameras scrolls again in landscape.
+  Hold and drag still trades places.
+- iOS and Android: Multiview brings a camera out of media mode by itself, and leaving Media no
+  longer blocks the next live view.
+- iOS: closing a connection delivers its last commands first. The app closed the socket right
+  behind them, so the camera could stay in playback, keep a borrowed gimbal setting or finish a
+  move by itself. Untested on hardware.
+- iOS and Android: Remove and Reconnect stay available while a Multiview camera recovers, and
+  Remove also cancels a connection.
+- iOS and Android: Multiview looks for a camera for up to a minute after it joins the Wi-Fi, and
+  retries when the camera is not ready to pair.
+- iOS and Android: Wi-Fi packets that arrive out of order no longer freeze the picture, and a short
+  repair no longer shows "Restoring picture" or closes a tile's settings.
+- iOS and Android: on shared Wi-Fi or a hotspot, clips are requested at the camera's real address.
+  When a camera does not share its files there, Media shows only the clips saved on the phone,
+  says how many more are on the camera and offers its own Wi-Fi. Untested on hardware.
+- Android: Media asks the camera again after a reconnect instead of keeping the last answer.
+- iOS: sharing never encodes a clip again without saying so, and a baked LUT keeps the clip's bit
+  rate, 10-bit picture, audio and timecode.
+- iOS and Android: TimeLapse starts and stops from the app on the Nano, Pocket 4 and Pocket 4 Pro,
+  in Live View and in Multiview. The app sent these cameras the video command, which they ignore in
+  TimeLapse. Untested on hardware.
+- iOS and Android: a record start that had to be sent twice no longer shows "camera rejected that
+  value" while the camera is already recording.
+- Android: the View Assist tool panels open on the left, as on iOS, clear of the Settings, Media,
+  DISP and record buttons.
+- iOS and Android: in portrait, the View Assist tool panels end above the record row, so their last
+  options can be reached.
+- iOS and Android: Phone Control follows the phone at the gimbal's own speed, as head tracking
+  does. It was held to 45° a second, and a quick turn ended it. A phone held still now rests the
+  gimbal. Untested on hardware.
 - iOS Multiview uses the camera mode for TimeLapse start and stop and recognizes shutter
   refusals. A previous link's recovery can no longer restart the active connection (#739).
 - iOS: opening Settings from a Multiview tile in Live View now shows the page and lets you
@@ -98,7 +141,7 @@ The operator-facing iOS and Android lists are in the
 - iOS checks unfinished Multiview cleanup for the selected camera when reconnecting over
   Camera Wi-Fi, so an interrupted LAN session can restore the camera access point (#745).
 - iOS: the whole Record all control in Multiview can be tapped, and nothing behind the open share
-  popup takes touches.
+  popup, in playback or in Media, takes touches or is read by VoiceOver.
 
 ## [1.0.0] - 2026-12-01
 

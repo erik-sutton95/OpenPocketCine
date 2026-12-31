@@ -45,8 +45,10 @@ extension AppModel: TeachRepeatHost {
         motionCapabilities != nil && !session.isMultiviewBorrowed ? session.teachRepeat : nil
     }
 
-    var motionCapabilities: MotionCapabilities? { session.cameraModel?.motion }
+    var motionCapabilities: MotionCapabilities? { session.connectedModel?.motion }
     var teachSessionID: ObjectIdentifier? { session.datalink.map(ObjectIdentifier.init) }
+    /// The datalink sends the newest target in its own slot, so every sample may replace the last.
+    var teachTargetInterval: TimeInterval { 0.02 }
 
     var teachFeedback: GimbalWaypoint? {
         guard gamepadCanDrive, !headTrackingEnabled, !session.isTrackingActive,
@@ -56,6 +58,26 @@ extension AppModel: TeachRepeatHost {
         else { return nil }
         pose.zoom = link.freshNativeZoom?.factor ?? 1
         return pose
+    }
+
+    /// The gates of `teachFeedback`, by name.
+    var teachRefusal: MotionRefusal? {
+        guard gamepadCanDrive, let link = session.datalink, !link.isRebuilding else { return .liveView }
+        if session.isTrackingActive { return .subjectTracking }
+        return session.gimbal.phoneMotionRefusal
+    }
+
+    /// The phone takes the gimbal from the headphones, as a mode choice does.
+    func stopHeadTracking() { headTrackingEnabled = false }
+
+    func requestFollowMode() -> Bool {
+        guard session.gimbal.canSetConfiguration else { return false }
+        setGimbalMode(.follow)
+        return true
+    }
+
+    func logTeach(_ event: String) {
+        session.gimbalLog("phone-control: \(event) \(session.gimbal.phoneMotionDiagnostics)")
     }
 
     var motionSubjectTracking: Bool {

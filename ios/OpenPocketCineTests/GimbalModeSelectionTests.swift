@@ -96,6 +96,29 @@ final class GimbalModeSelectionTests: XCTestCase {
         XCTAssertTrue(model.headTrackingEnabled)
     }
 
+    /// Phone Control takes the gimbal from the headphones, and its Follow offer uses the mode command
+    /// the sheet uses: refused while the feed warms up, sent and unconfirmed once it is live.
+    func testPhoneControlTakesOverFromHeadTrackingAndAsksForFollow() async throws {
+        let saved = OperatorPrefs.headTrackingEnabled
+        defer { OperatorPrefs.headTrackingEnabled = saved }
+        let model = try await liveModel()
+        defer { model.session.disconnect() }
+        model.headTrackingEnabled = true
+        model.stopHeadTracking()
+        XCTAssertFalse(model.headTrackingEnabled)
+        model.setGimbalMode(.fpv)
+        XCTAssertEqual(model.session.gimbal.phoneMotionRefusal, .mode(.fpv))
+        XCTAssertTrue(model.requestFollowMode())
+        XCTAssertEqual(model.session.gimbalMode, .follow)
+        // No camera report confirmed it, so the phone still may not steer.
+        XCTAssertNotNil(model.session.gimbal.phoneMotionRefusal)
+        XCTAssertNil(model.teachFeedback)
+        model.setGimbalMode(.fpv)
+        model.session.holdsMonitor = true
+        XCTAssertFalse(model.requestFollowMode())
+        XCTAssertEqual(model.session.gimbalMode, .fpv)
+    }
+
     func testRejectedModeSelectionPreservesHeadTrackingPreference() {
         let saved = OperatorPrefs.headTrackingEnabled
         defer { OperatorPrefs.headTrackingEnabled = saved }
