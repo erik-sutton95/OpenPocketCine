@@ -693,6 +693,12 @@ the monitor, leaving the app or starting a live stream turns listening off.
   last successful recall. In a fresh session, next starts at the first preset and previous at
   the last. The list does not wrap.
 
+While Voice listens, a note at the top of the picture says what to say now: “Camera, start”
+when idle, “Camera, stop” while recording. It shows the words as the phone hears them. A taken
+command turns green with a check and a tap you can feel, then the camera's answer follows.
+Say the command on its own, then pause: start and stop act right after it. Presets take a
+moment longer.
+
 While Voice is armed, the mic stays visible when you collapse View Assist.
 Tap **Voice** again to stop listening.
 
