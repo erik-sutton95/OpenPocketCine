@@ -49,6 +49,8 @@ The operator-facing iOS and Android lists are in the
   Say “Camera, start” or “Camera, stop” to control recording. You can also recall a saved
   preset while the camera is idle. Long-press Voice to choose which commands to allow in
   Settings under Controls.
+  Voice acts right after the command instead of seconds later. The monitor shows what to say,
+  the words it hears and a check when it takes a command. Untested on hardware.
 - Phone Control on iOS and Android. Turn or tilt the phone to steer the gimbal.
   Motion Control is one card with Phone and Waypoints tabs. Save path keeps a move
   with pauses and supported zoom changes; Play path repeats it immediately, after a
