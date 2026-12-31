@@ -342,7 +342,7 @@ extension CameraSession {
         guard !library.browsing else { return }
         cameraMedia.cancelResumeLive()
         retireLivePictureRecoveryForMedia()
-        library.visibility = isLivePhase ? .allRecords : .cachedOnly
+        library.visibility = .gallery(sourceAvailable: isLivePhase, holdsFiles: cameraHoldsFiles)
         guard hasMediaDatalink, isLivePhase else {
             library.bind(nil)
             library.begin()

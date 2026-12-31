@@ -27,6 +27,8 @@ import os
         XCTAssertEqual(requests.map { $0.url?.host }, [station, station, station], "One question, then two thumbnails")
         XCTAssertEqual(requests.first?.value(forHTTPHeaderField: "Range"), "bytes=0-0")
         XCTAssertLessThanOrEqual(try XCTUnwrap(requests.first).timeoutInterval, 5)
+        fixture.session.beginMediaBrowse()
+        XCTAssertEqual(fixture.session.mediaLibrary.visibility, .allRecords)
     }
 
     func testAStationThatRefusesIsAskedOnceAndSaysWhyAtOnce() async throws {
@@ -51,6 +53,8 @@ import os
         try Data([1, 2, 3, 4]).write(to: original)
         XCTAssertTrue(fixture.session.isAvailableOffline(fixture.file))
         XCTAssertEqual(fixture.session.galleryAccess(for: fixture.file), .init(download: false, share: true))
+        fixture.session.beginMediaBrowse()
+        XCTAssertEqual(fixture.session.mediaLibrary.visibility, .cachedOnly, "Opening Media again lists only clips on this device")
     }
 
     func testARecordingCameraIsNotAsked() async {

@@ -43,12 +43,14 @@ struct MediaLibraryView: View {
         }
         return .init(favorite: { record in session.toggleFavorite(record.payload) })
     }
-    /// While the camera does not serve its files on this network, the page says so and how to play them.
+    /// While the camera does not serve its files on this network, the page lists only clips on this
+    /// device and says so, with the way to the rest.
     private var notice: MonitorMediaSourceNotice? {
         guard isLive, session.cameraHoldsFiles else { return nil }
         let device = HostDevice.current, action = model.useCameraWiFi
-        return .init(message: MonitorMediaGalleryCopy.filesHeldNotice(device: device.thisDevice, computer: device.isComputer),
-            actionTitle: action == nil ? nil : MonitorMediaGalleryCopy.useCameraWiFi, action: action)
+        return .init(message: MonitorMediaGalleryCopy.filesHeldNotice(device: device.thisDevice,
+                hidden: library.hiddenCount(), computer: device.isComputer),
+            actionTitle: action == nil ? nil : MonitorMediaGalleryCopy.useCameraWiFi, holdsFiles: true, action: action)
     }
     var body: some View {
         MonitorOperatorCatalogScreen(library: library,
