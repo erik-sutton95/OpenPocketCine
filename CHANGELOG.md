@@ -115,8 +115,9 @@ The operator-facing iOS and Android lists are in the
 - iOS and Android: Wi-Fi packets that arrive out of order no longer freeze the picture, and a short
   repair no longer shows "Restoring picture" or closes a tile's settings.
 - iOS and Android: on shared Wi-Fi or a hotspot, clips are requested at the camera's real address.
-  A camera that does not share its files there gets a notice in Media with a way back to its own
-  Wi-Fi, instead of a long wait. Untested on hardware.
+  When a camera does not share its files there, Media shows only the clips saved on the phone,
+  says how many more are on the camera and offers its own Wi-Fi. Untested on hardware.
+- Android: Media asks the camera again after a reconnect instead of keeping the last answer.
 - iOS: sharing never encodes a clip again without saying so, and a baked LUT keeps the clip's bit
   rate, 10-bit picture, audio and timecode.
 - iOS and Android: TimeLapse starts and stops from the app on the Nano, Pocket 4 and Pocket 4 Pro,
