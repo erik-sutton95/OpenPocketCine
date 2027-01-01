@@ -541,12 +541,12 @@
         }
       }
     },
-    "Pocket uses Bluetooth to pair, then the camera's own Wi-Fi for HEVC. USB-C, hotspot, and HDMI capture are not in this build." : {
+    "Pocket uses Bluetooth to pair, then Wi-Fi for the picture: the camera's own Wi-Fi, a Wi-Fi network you both join, or this device's hotspot. USB-C and HDMI capture are not in this build." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pocket 通过蓝牙配对，再使用相机自身的 Wi-Fi 传输 HEVC。此版本尚不支持 USB-C、热点或 HDMI 采集。"
+            "value" : "通过蓝牙配对后，使用 Wi-Fi 传输实时画面：可连接相机热点、让设备和相机加入同一 Wi-Fi，或让相机连接此设备的个人热点。当前版本不支持 USB-C 和 HDMI 采集。"
           }
         }
       }

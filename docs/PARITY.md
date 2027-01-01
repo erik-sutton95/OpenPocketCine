@@ -2188,3 +2188,7 @@ prepared and inspector payloads after import. Its source is unchanged for this
 Android adoption repair. Automated source qualification and integration are
 tracked in the existing LOOK-7 task handoff. Physical Android verification
 remains untested; this is the recorded qualification exception for this change.
+
+## Corrected hotspot help in the staged Chinese review catalog
+
+The staged iOS review catalog follows the current Bluetooth and Wi-Fi connection help: camera Wi-Fi, a common Wi-Fi network, and this device's personal hotspot are distinguished. This does not change either platform's connection behavior, the OpenCine pin, or the shipped language list. Independent privacy/permission review and language opt-in remain separate.
