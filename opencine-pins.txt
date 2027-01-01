@@ -2,4 +2,4 @@
 # CI and Xcode Cloud check out this commit as the sibling ../OpenCine (scripts/checkout-opencine.sh)
 # and verify the SHA, so a moved branch upstream cannot change what ships.
 # Temporary: replaced by a SwiftPM url + version and Maven coordinates once published.
-OpenCine a7203d349891db76326479ba1d19ede9ed626bf4
+OpenCine 9661f02b1421653d89ca4334b39d54dd7f38eec6
