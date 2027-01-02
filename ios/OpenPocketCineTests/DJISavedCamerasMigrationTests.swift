@@ -134,6 +134,8 @@ final class DJISavedCamerasMigrationTests: XCTestCase {
         let connectedAt = Date(timeIntervalSinceReferenceDate: 790_000_000)
         let integration = DJIIntegration(port: port, now: { connectedAt })
         let model = CamerasModel(integrations: [AppIntegration(integration)], store: AppModel.camerasStore(defaults))
+        model.setDiscoveryActive(true)
+        defer { model.setDiscoveryActive(false) }
         let live = OpenPocketCine.CameraSession()
         integration.savedCameras = { model.saved }
         integration.saveRecord = { model.upsert($0) }
