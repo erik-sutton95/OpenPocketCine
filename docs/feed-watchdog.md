@@ -165,6 +165,15 @@ nothing for this request, and only a repair longer than about 1.5 s shows
 "Restoring picture" or closes the tile's editors. The single-camera view keeps
 the decoder repair above.
 
+**A Multiview tile needs a fresh presentation.** After a station handshake the
+normal first-packet ladder still owns enable requests. When fragments keep
+arriving, the tile tracks complete access units, expected native decoder
+output and presentation separately. Each missing stage gets 16 seconds from
+the new link or its own last progress. If the watchdog is idle on a live
+receive path after that deadline, the tile requests a verified rejoin within
+its existing budget. A retained picture or a repaint of an old source cannot
+confirm a repair. No second timer sends enables.
+
 A lost packet is told from a late one first. In a picture that declares its size,
 the packets after a missing one wait in a window of 16 packets
 (`HevcDepacketizer.reorderLimit`, about one picture). The missing packet completes

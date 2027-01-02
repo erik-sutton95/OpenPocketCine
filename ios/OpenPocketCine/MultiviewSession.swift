@@ -43,13 +43,37 @@ final class MultiviewSession {
         }
         var driver: DjiAppleDatalink? {
             didSet {
-                liveModel?.session.datalink = nil
-                retireControls()
-                if driver !== oldValue {
-                    recordingBusy = false
-                    control.linkDidChange()
-                }
+                guard driver !== oldValue else { return }
+                revokeEndpoint()
             }
+        }
+
+        func revokeEndpoint() {
+            controlLinkUp = false
+            previewFresh = false
+            liveModel?.session.datalink = nil
+            retireControls()
+            recordingBusy = false
+            control.linkDidChange()
+        }
+
+        @ObservationIgnored var stationHotspot = false
+        var browsingMedia: Bool { liveModel?.session.isBrowsingMedia == true }
+
+        func lendEndpoint(to session: CameraSession) {
+            guard controlLinkUp, let camera, let driver, !driver.isClosed,
+                let host = controlHost, !host.isEmpty else { return }
+            session.updateMultiview(
+                camera: camera, driver: driver, status: latestSettings,
+                station: .init(host: host, hotspot: stationHotspot) { [weak self, weak driver] in
+                    guard let self, let driver, self.driver === driver, self.controlLinkUp,
+                        !self.latestSettings.isRecording else { return }
+                    // Media may close before the first playback report. Start the
+                    // tile's bounded exit now and let its monitor own the next enable.
+                    if self.playbackExit.step(inPlayback: true) == .exitPlayback {
+                        driver.exitPlayback()
+                    }
+                })
         }
         var connecting: Bool {
             get { member.connecting }
@@ -198,23 +222,23 @@ final class MultiviewSession {
         }
         /// Sample health on the existing 1 Hz monitor, never in the view's frame loop.
         func samplePreviewHealth(now: Date = Date()) {
-            let since = max(previewStarted ?? now, now.addingTimeInterval(-2))
-            let fresh = hasFreshPicture(since: since, now: now)
-            if previewFresh != fresh { previewFresh = fresh }
+            let fresh = previewStarted.map { hasFreshPicture(since: $0, now: now) } ?? false
             if fresh { previewFrames = decoder.sourcePresentations }
+            guard previewFresh != fresh else { return }
+            previewFresh = fresh
+            if fresh { onStatus?(.live) }
+            else if publishing && !browsingMedia && !connecting { onStatus?(.reconnecting) }
+        }
+        func previewSample(_ snapshot: FeedWatchdog.Snapshot, since: Date, now: Date) -> MultiviewPreview {
+            MultiviewPreview(
+                snapshot: snapshot, startedAt: since.timeIntervalSinceReferenceDate,
+                sourceAge: decoder.lastSourceFrameAt.map { now.timeIntervalSince($0) },
+                presentationAge: decoder.monitorPresentedAt.map { now.timeIntervalSince($0) })
         }
         func hasFreshPicture(since: Date, now: Date = Date()) -> Bool {
-            guard publishing, !connecting, let driver,
-                !decoder.referenceRecoveryNeeded,
-                let source = decoder.lastSourceFrameAt, source > since,
-                let present = decoder.monitorPresentedAt, present > since,
-                let packet = driver.lastVideoPacketAt, packet > since
-            else { return false }
-            if decoder.nativeOutputExpected {
-                guard let age = decoder.nativeOutputAge, now.addingTimeInterval(-age) > since
-                else { return false }
-            }
-            return true
+            guard publishing, !connecting, !browsingMedia,
+                let snapshot = watchdogSnapshot(now: now, pathReady: true) else { return false }
+            return previewSample(snapshot, since: since, now: now).hasFreshPicture
         }
         var publishing: Bool {
             get { member.publishing }
@@ -278,7 +302,7 @@ final class MultiviewSession {
         var enableSends = 0
         var pendingAssistHandoff = false
         func recoverAssistHandoff() {
-            guard pendingAssistHandoff, !recovering, !latestSettings.inPlayback,
+            guard pendingAssistHandoff, controlLinkUp, !recovering, !browsingMedia, !latestSettings.inPlayback,
                 let driver, controlHost != nil,
                 decoder.isPresentationReady, let camera
             else { return }
@@ -316,7 +340,6 @@ final class MultiviewSession {
                         ControlLiveLog.line("multiview: station preview enqueued")
                         tile.hasPicture = true
                     }
-                    tile.onStatus?(.live)
                 }
             }
         }
@@ -357,17 +380,11 @@ final class MultiviewSession {
             previous: MultiviewRecovery, sentAt: Date?, applicationActive: Bool,
             foregroundUnchanged: Bool = true
         ) -> Bool {
-            guard applicationActive, foregroundUnchanged, sentAt != nil else {
+            guard applicationActive, foregroundUnchanged, let sentAt else {
                 recovery = previous
                 return false
             }
-            if decoder.nativeOutputExpected,
-                (decoder.nativeOutputAge ?? .infinity) < FeedWatchdog.stallThreshold
-            {
-                recovery.watchdog = FeedWatchdog()
-                return false
-            }
-            return true
+            return !hasFreshPicture(since: sentAt)
         }
 
         var previewStarted: Date?
@@ -602,8 +619,12 @@ extension MultiviewSession: MultiviewHost {
         let tile = tiles[slot]
         guard let camera = tile.camera else { return false }
         let model = AppModel(session: CameraSession(borrowing: tile.decoder), teleprompter: appModel?.teleprompter)
-        model.session.updateMultiview(
-            camera: camera, driver: tile.driver, status: tile.latestSettings)
+        tile.lendEndpoint(to: model.session)
+        if model.session.connectedCamera == nil {
+            // The stage can retain an unlinked monitor during discovery.
+            model.session.updateMultiview(camera: camera, driver: nil, status: tile.latestSettings)
+        }
+        if !applicationActive { model.session.noteSceneBecameInactive() }
         model.session.adoptMultiviewPose(tile.pose)
         model.frameSamples = tile.sampleBus
         model.assist.lutEnabled = tile.lutEnabled
@@ -616,6 +637,7 @@ extension MultiviewSession: MultiviewHost {
         for tile in tiles where tile.liveModel != nil {
             tile.lutEnabled = tile.liveModel?.assist.lutEnabled ?? tile.lutEnabled
             if let session = tile.liveModel?.session { tile.pose = session.multiviewPose }
+            if tile.browsingMedia { tile.liveModel?.session.endMediaBrowse() }
             tile.liveModel?.session.releaseMultiview()
             tile.liveModel?.multiviewExit = nil
             tile.liveModel = nil
@@ -658,6 +680,11 @@ extension MultiviewSession: MultiviewHost {
     }
 
     func applicationActivityChanged(_ active: Bool) {
+        for tile in tiles {
+            guard let session = tile.liveModel?.session else { continue }
+            if active { session.noteSceneBecameActive() }
+            else { session.noteSceneBecameInactive() }
+        }
         if active {
             for tile in tiles where tile.publishing { tile.checkForegroundDecoder = true }
             if backgroundTask != .invalid {

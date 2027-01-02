@@ -74,6 +74,24 @@ The Android instrumentation tests drive the shared stage; on the lane emulator
 the same 9 of 19 pass before and after. Physical Multiview remains untested
 for this change on both platforms.
 
+### Borrowed Live View
+
+On both platforms the tile owns the station link, decoder and recovery budget.
+Rediscovery detaches the monitor and settings editor before the identity query.
+A new endpoint takes controls only after identity and registration. Pending
+commands and editor pins belong to the previous endpoint. A retained frame
+does not restore the repair budget.
+
+On Android, Settings and Back use the borrowed monitor's shell. Stick input
+and programmed moves require a recent presentation on the current decoder
+generation. On iOS, the stage forwards scene changes to borrowed monitors.
+Leaving the foreground cancels a countdown or move. Returning does not restart
+the move or create a second recovery loop.
+
+Media stays hidden in borrowed Live View. The iOS integration routes file
+requests and catalog replies through the verified station. The tile pauses
+picture repair during a browse and owns the return from playback.
+
 ### Shared Multiview coordinator (Plan 3)
 
 The iOS single-camera connection also checks the Multiview journal when explicitly joining

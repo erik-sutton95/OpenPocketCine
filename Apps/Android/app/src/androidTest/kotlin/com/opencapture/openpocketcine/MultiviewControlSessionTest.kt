@@ -2,6 +2,9 @@ package com.opencapture.openpocketcine
 
 import com.opencapture.opencine.dji.CMD_PARAM
 import com.opencapture.opencine.dji.DjiNative
+import com.opencapture.opencine.dji.MultiviewFailure
+import kotlinx.coroutines.runBlocking
+import kotlin.test.assertFailsWith
 import com.opencapture.opencine.appkit.MultiviewSettingsCategory
 import com.opencapture.opencine.core.SupportStatus
 import android.os.SystemClock
@@ -17,6 +20,7 @@ import com.opencapture.openpocketcine.multiview.MultiviewSession
 import com.opencapture.openpocketcine.multiview.multiviewSettingsCategories
 import com.opencapture.opencine.dji.CameraNetworkPath
 import com.opencapture.opencine.dji.DatalinkDriver
+import com.opencapture.opencine.dji.DatalinkHandshakeException
 import com.opencapture.opencine.dji.DumlFrame
 import java.net.DatagramSocket
 import java.net.Socket
@@ -79,6 +83,61 @@ class MultiviewControlSessionTest {
         override fun isProcessBound() = false
         override fun cameraLocalIPv4(): String? = null
     }, 9004, false, "osmo")
+
+    @Test fun rediscoveryRevokesPendingEditsAndRejectsControlsUntilTheRightCameraIsRegistered() {
+        main {
+            val tile = tile(0)
+            val previous = assertNotNull(tile.driver)
+            val borrowed = AppModel(instrumentation.targetContext, borrowing = tile.decoder)
+            tile.liveModel = borrowed
+            val session = borrowed.session
+            try {
+                session.updateMultiview(tile.camera, previous, tile.latestSettings)
+                session.setIsoIndex(4)
+                session.setIsoIndex(5)
+                assertEquals(2, session.pendingCameraSetCount)
+                val other = endpoint()
+                val identity = byteArrayOf(1, 2)
+                runBlocking {
+                    assertFailsWith<MultiviewFailure.Message> {
+                        tile.identifyCandidate(other, identity) {
+                            assertTrue(previous.isClosed)
+                            assertNull(tile.driver)
+                            assertFalse(session.controlState().linkReady)
+                            session.setRecording(true, null)
+                            session.setIsoIndex(6)
+                            assertEquals(0, session.pendingCameraSetCount)
+                            byteArrayOf(3, 4)
+                        }
+                    }
+                    assertTrue(other.isClosed)
+                    assertNull(tile.openControls { true })
+                    val unregistered = endpoint()
+                    tile.identifyCandidate(unregistered, identity) { identity }
+                    assertFalse(session.controlState().linkReady, "Identity alone does not complete registration")
+                    assertFailsWith<DatalinkHandshakeException> { tile.startPreview(assertNotNull(tile.camera)) }
+                    assertTrue(unregistered.isClosed)
+                    assertNull(tile.driver)
+                    assertFalse(session.controlState().linkReady)
+                }
+                tile.close()
+                tile.driver = endpoint()
+                assertTrue(session.controlState().linkReady)
+                assertEquals(0, session.pendingCameraSetCount)
+                session.setIsoIndex(7)
+                assertEquals(1, session.pendingCameraSetCount)
+                val retired = assertNotNull(tile.driver)
+                tile.driver = endpoint()
+                retired.close()
+                assertEquals(0, session.pendingCameraSetCount)
+            } finally {
+                tile.liveModel = null
+                session.releaseMultiview()
+                borrowed.close()
+                tile.reset()
+            }
+        }
+    }
 
     private fun isoAck(): DumlFrame {
         val key = DjiNative.waitKey(DjiNative.CMD_SET_ISO_INDEX)

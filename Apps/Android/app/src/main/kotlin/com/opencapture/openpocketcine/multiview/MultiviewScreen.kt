@@ -25,7 +25,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.opencapture.opencine.appkit.MultiviewNetworkSetup
 import com.opencapture.opencine.core.StationNetwork
 import com.opencapture.openpocketcine.AppModel
-import com.opencapture.openpocketcine.LiveViewScreen
+import com.opencapture.openpocketcine.PocketShell
 import com.opencapture.openpocketcine.feed.LiveFeedEffectsSession
 import com.opencapture.openpocketcine.pairing.POCKET_STATION_BRAND
 import com.opencapture.openpocketcine.pairing.asStationNetworks
@@ -51,16 +51,20 @@ fun MultiviewScreen(model: AppModel, session: MultiviewSession, onClose: () -> U
 /** The borrowed Live View over the stage; its own return button and Back go back to the stage. */
 @Composable
 internal fun MultiviewBorrowedLiveView(tile: MultiviewSession.Tile, exit: () -> Unit) {
-    val borrowed = tile.liveModel ?: return
     val leave by rememberUpdatedState(exit)
+    val borrowed = tile.liveModel
+    if (borrowed == null) {
+        LaunchedEffect(tile) { leave() }
+        return
+    }
     DisposableEffect(borrowed) {
         borrowed.multiviewExit = {
             borrowed.shell.close()
             leave()
         }
-        onDispose {}
+        onDispose { borrowed.multiviewExit = null }
     }
-    LiveViewScreen(borrowed)
+    PocketShell(borrowed)
 }
 
 /** HEVC/AVC → OES → optional Auto LUT → TextureView. Fit/Fill sizes the view, never the decoder. */
