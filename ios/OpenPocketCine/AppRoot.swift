@@ -1081,10 +1081,10 @@ struct AppRoot: View {
             }
         }
         .modifier(WatcherRecordConfirmation(model: model))
-        .monitorRelayControlRequest(model.relayHost.pendingControlRequest.map { request in
-            .init(name: request.name, help: "",
-                decline: { model.relayHost.denyControl() },
-                grant: { model.relayHost.grantControl() })
+        .monitorRelayControlRequest(model.relayHost.controlPrompt.map { prompt in
+            .init(name: prompt.name, help: "",
+                decline: { model.relayHost.denyControl(prompt.request) },
+                grant: { model.relayHost.grantControl(prompt.request) })
         })
         .onAppear { model.assist.inspectorSceneActive = scenePhase == .active }
         .monitorShellSceneActivity(model.shell)
