@@ -177,9 +177,11 @@ jobs:
               - 'Sources/**'
               - 'Tests/**'
               - 'ios/**'
+              - 'macos/**'
               - 'Package.swift'
               - 'opencine-pins.txt'
               - 'scripts/checkout-opencine.sh'
+              - 'scripts/macos-build.sh'
               - '.swift-format'
               - 'justfile'
               - '.github/workflows/ci.yml'
@@ -331,6 +333,27 @@ jobs:
           xcodebuild -project ios/OpenPocketCine.xcodeproj -scheme OpenPocketCineWatch \
             -destination 'generic/platform=watchOS Simulator' -derivedDataPath ~/ci-dd \
             -skipMacroValidation -skipPackagePluginValidation COMPILATION_CACHE_ENABLE_CACHING=YES CODE_SIGNING_ALLOWED=NO build
+      - name: Build and verify the Mac Catalyst module
+        run: |
+          set -euo pipefail
+          export MACOS_DERIVED_DATA_PATH="$HOME/ci-dd"
+          just macos-build -skipMacroValidation -skipPackagePluginValidation \
+            COMPILATION_CACHE_ENABLE_CACHING=YES CODE_SIGNING_ALLOWED=NO
+          python3 - "$MACOS_DERIVED_DATA_PATH/Build/Products/Debug-maccatalyst/OpenPocketCine.app" <<'PY'
+          import json, plistlib, sys
+          from pathlib import Path
+
+          bundle = Path(sys.argv[1])
+          module = json.loads(Path("macos/module.json").read_text())
+          if module["id"] != "pocket" or module["bundleName"] != bundle.name:
+              sys.exit("macos/module.json must identify the Pocket module and its built bundle")
+          for field in ("displayName", "inputName", "version", "minimumDockVersion"):
+              if not isinstance(module[field], str) or not module[field].strip():
+                  sys.exit(f"Invalid {field} in macos/module.json")
+          info = plistlib.loads((bundle / "Contents/Info.plist").read_bytes())
+          if info["CFBundleIdentifier"] != "com.opencapture.openpocketcine.module":
+              sys.exit("Unexpected Catalyst bundle identifier")
+          PY
       # Per-suite timing for the package tests and the iOS unit tests (and the nightly storage
       # oracle), in the job summary and the log.
       # Reporting never decides the verdict; the meta job tests the script.

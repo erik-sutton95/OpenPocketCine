@@ -32,7 +32,9 @@ Commit and leak hygiene (what must never enter git) lives in
   on that LAN (public camera behavior, not an app choice).
 - **Saved-camera JSON** never holds the SoftAP password. iOS keeps it in
   Keychain (`CameraWifiKeychain`); Android in Keystore AES/GCM
-  (`CameraWifiCredentialStore`). Re-read over BLE when the store misses.
+  (`CameraWifiCredentialStore`). iOS updates the camera ID entry in place before
+  refreshing the name and SSID aliases. A failed replacement leaves the previous
+  entry available. Re-read over BLE when the store misses.
 - **Frame.io** client IDs live in gitignored `Frame.io.local.xcconfig`. The
   feature is off without them.
 
