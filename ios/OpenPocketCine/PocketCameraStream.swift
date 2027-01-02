@@ -65,6 +65,8 @@ import OpenCineDJIApple
         return capability
     }
 
+    var sourceID: String? { body?.id.uuidString }
+
     var networks: [LiveStreamNetwork] {
         let saved = savedNetworks()
         return (saved.filter(\.hotspot) + saved.filter { !$0.hotspot }).map {
@@ -81,6 +83,7 @@ import OpenCineDJIApple
     }
 
     func prepare(_ network: LiveStreamNetwork) async throws -> String {
+        guard let selected = body else { throw LiveStreamCameraError.refused("no camera") }
         guard let saved = saved(network) else { throw LiveStreamCameraError.refused("network not saved") }
         // A hotspot that is off: ask first, as the normal hotspot connect does, before the camera
         // spends its join retries on a network that is not there.
@@ -89,9 +92,9 @@ import OpenCineDJIApple
             guard hotspotAnswer == true else { throw LiveStreamCameraError.refused("hotspot off") }
         }
         if streaming == nil {
-            guard let body else { throw LiveStreamCameraError.refused("no camera") }
+            guard !Task.isCancelled, body?.id == selected.id else { throw CancellationError() }
             guard release() else { throw LiveStreamCameraError.refused("camera busy") }
-            streaming = body
+            streaming = selected
             try await settle()
         }
         if saved.hotspot {
@@ -117,6 +120,8 @@ import OpenCineDJIApple
             throw LiveStreamCameraError.refused("bluetooth")
         }
         self.publisher = publisher
+        try Task.checkCancellation()
+        guard self.saved(network) != nil else { throw LiveStreamCameraError.refused("network not saved") }
         let codec: LivestreamCommands.Codec = publishing?.preferredCodec == .hevc ? .hevc : .h264
         do {
             try await publisher.start(

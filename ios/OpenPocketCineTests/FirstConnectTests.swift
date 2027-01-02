@@ -85,8 +85,8 @@ final class FirstConnectTests: XCTestCase {
             CameraSoftAP.firstPictureStep(
                 videoPackets: 0, enableSends: 1, secondsSinceLastEnable: 2,
                 needsRecordingFormatPoke: true),
-            .pokeRecordingFormat,
-            "Pocket 3 black first picture: 1080 then boot 4K, not a second enable")
+            .wait,
+            "Live View recovery never mutates the camera recording format")
         XCTAssertEqual(
             CameraSoftAP.firstPictureStep(
                 videoPackets: 0, enableSends: 1, secondsSinceLastEnable: 2),
@@ -1638,7 +1638,9 @@ final class ConnectionDonorPeer {
 }
 
 @MainActor
-private final class ConnectionDonorEndpoint: DjiAppleConnectionEndpoint {
+private final class ConnectionDonorEndpoint: DjiAppleStationEndpoint {
+    let commandOwner = DJICommandOwner()
+    var onStationIdentity: ((Duml.Frame) -> Void)?
     unowned let peer: ConnectionDonorPeer
     var isClosed = false
     init(peer: ConnectionDonorPeer) { self.peer = peer }
@@ -1653,6 +1655,16 @@ private final class ConnectionDonorEndpoint: DjiAppleConnectionEndpoint {
         peer.trace.append("open returned")
     }
     func send(_ frame: Duml.Frame) -> UInt16 { peer.send(frame, viaUDP: true); return frame.seq }
+    func send(_ frame: Duml.Frame, admission: DJICommandAdmission) -> DjiAppleCommandWrite {
+        guard admission.admits(commandOwner) else { return .skipped }
+        peer.trace.append("UDP identity")
+        let reply = Duml.Frame(
+            sender: frame.receiver, receiver: frame.sender, seq: frame.seq,
+            flags: Duml.flagResponse, cmdSet: frame.cmdSet, cmdId: frame.cmdId,
+            payload: [0] + Duml.packString(peer.network))
+        onStationIdentity?(reply)
+        return .queued(reply.seq)
+    }
     func completeRegistration() { peer.trace.append("complete registration") }
     func close() { isClosed = true; peer.trace.append("close") }
 }

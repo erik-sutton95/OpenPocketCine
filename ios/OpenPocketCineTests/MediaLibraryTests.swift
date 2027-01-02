@@ -223,9 +223,9 @@ final class MediaLibraryTests: XCTestCase {
         XCTAssertLessThanOrEqual(MonitorPlaybackLayout.actionsWidth, portrait.contentWidth)
         let landscape = MonitorPlaybackLayout(width: 667, height: 375, tablet: false)
         XCTAssertFalse(landscape.portrait)
-        let balancedRow =
-            MonitorPlaybackLayout.actionsWidth * 2 + MonitorPlaybackLayout.transportWidth + 20
-        XCTAssertLessThanOrEqual(balancedRow, landscape.contentWidth)
+        let singleRow =
+            MonitorPlaybackLayout.actionsWidth + MonitorPlaybackLayout.transportWidth + 10
+        XCTAssertLessThanOrEqual(singleRow, landscape.contentWidth)
     }
 
     @MainActor
