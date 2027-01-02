@@ -134,13 +134,19 @@ open class MainActivity : ComponentActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
+        if (!hasFocus) {
+            if (::model.isInitialized) model.headTracking?.onFocusLost()
+            return
+        }
         updateSystemBars()
     }
 
     override fun onPause() {
         if (::remoteShutter.isInitialized) remoteShutter.disarm()
-        if (::model.isInitialized) model.shell.setSceneActive(false)
+        if (::model.isInitialized) {
+            model.headTracking?.onFocusLost()
+            model.shell.setSceneActive(false)
+        }
         AppDiagnostics.manualReport.setForeground(false)
         super.onPause()
     }
