@@ -945,17 +945,23 @@ final class AppModel {
             shutter: {
                 // Keep the target and supplied first-send admission captured by the shown source.
                 guard let target = watchTarget else { return .targetChanged }
-                // The phone's interface lock guards touches on the phone, not the wrist remote
-                // (pre-shared behavior; the Z and Insta Watch paths agree).
-                guard session.controlLinkReady else { return .notSent }
-                let receipt: CommandReceipt?
+                // A retired borrowed source also makes the link unready. Report the change first.
+                let admission: DJICommandAdmission?
                 if let watchAdmission {
                     guard watchAdmission.isCurrent, let shown = watchCommandSource,
                         shown.admits(session.commandOwner)
                     else { return .targetChanged }
-                    let admission = DJICommandAdmission(
+                    admission = DJICommandAdmission(
                         owner: shown.owner,
                         isCurrent: { shown.isCurrent && watchAdmission.isCurrent })
+                } else {
+                    admission = nil
+                }
+                // The phone's interface lock guards touches on the phone, not the wrist remote
+                // (pre-shared behavior; the Z and Insta Watch paths agree).
+                guard session.controlLinkReady else { return .notSent }
+                let receipt: CommandReceipt?
+                if let admission {
                     receipt = session.control.shutter(aimedAt: target, admission: admission)
                 } else {
                     receipt = session.control.shutter(aimedAt: target)

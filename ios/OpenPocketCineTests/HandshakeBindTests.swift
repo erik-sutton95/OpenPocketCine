@@ -918,15 +918,24 @@ final class LiveEnableDonorTests: XCTestCase {
         XCTAssertTrue(driver.isClosed)
     }
 
+    /// The loopback peer replaces station discovery. Register the real link, then model
+    /// the published tile the coordinator monitors, leaving the first enable to each case.
+    private func openTileForRepair(_ tile: MultiviewSession.Tile, driver: DjiAppleDatalink) async throws {
+        tile.driver = driver
+        try await driver.open()
+        tile.controlLinkUp = true
+        tile.publishing = true
+        tile.previewStarted = Date()
+    }
+
     func testATileLeavesPlaybackBeforeItAsksForAPicture() async throws {
         let peer = try EndpointPinnedCamera()
         let driver = DjiAppleDatalink.loopbackForTesting(port: try await peer.start())
         let tile = MultiviewSession.Tile()
         tile.camera = DjiAppleSighting(id: UUID(), name: "SIMULATED Osmo Nano",
             model: .resolve(modelId: 0x0019, name: "Osmo Nano"), modelId: 0x0019)
-        tile.driver = driver
         defer { tile.close(); peer.stop() }
-        try await driver.open()
+        try await openTileForRepair(tile, driver: driver)
         let reporting = await HostedCondition.wait { driver.lastStatusAt != nil }
         XCTAssertTrue(reporting)
         func tick() -> MultiviewRepairStep {
@@ -958,12 +967,11 @@ final class LiveEnableDonorTests: XCTestCase {
         let model = CameraModel.resolve(modelId: 0x0022, name: "Osmo Pocket 4 Pro")
         tile.camera = DjiAppleSighting(id: UUID(), name: "SIMULATED Osmo Pocket 4 Pro",
             model: model, modelId: 0x0022)
-        tile.driver = driver
         let host = DisplayLayerView(tile.decoder.displayLayer)
         host.frame = CGRect(x: 0, y: 0, width: 64, height: 64)
         host.layoutSubviews()
         defer { tile.decoder.reset(); tile.close(); peer.stop() }
-        try await driver.open()
+        try await openTileForRepair(tile, driver: driver)
         tile.bindPreviewInput(driver)
         var reconnecting = 0
         tile.onStatus = { if case .reconnecting = $0 { reconnecting += 1 } }
@@ -1020,7 +1028,7 @@ final class LiveEnableDonorTests: XCTestCase {
 
 /// A UDP peer with the endpoint behavior observed in the physical capture:
 /// ACK/presence from a new endpoint do not retarget its existing session.
-private final class EndpointPinnedCamera: @unchecked Sendable {
+final class EndpointPinnedCamera: @unchecked Sendable {
     struct Snapshot {
         var handshakes = 0
         /// Distinct sockets that sent a handshake: one per negotiation. `handshakes` also counts

@@ -44,25 +44,45 @@ import OpenCineDJIApple
 
     func testOnlySelectedCameraACKCompletesItsControlRequest() async throws {
         let session = fixture()
-        defer { session.closeCameraSettings() }
+        let peer = try EndpointPinnedCamera()
+        let driver = DjiAppleDatalink.loopbackForTesting(port: try await peer.start())
+        defer { session.closeCameraSettings(); driver.close(); peer.stop() }
+        try await driver.open()
         let a = session.tiles[0]
         let b = session.tiles[1]
-        let model = session.openCameraSettings(a)!
+        a.driver = driver
+        a.controlLinkUp = true
+        let model = try XCTUnwrap(session.openCameraSettings(a))
+        let previous = model.session.status.focusTrack
         var completed = false
         let refresh = Task {
             await model.session.refreshFocusTrack()
             completed = true
         }
-        try await Task.sleep(for: .milliseconds(20))
-        let ack = Duml.Frame(
-            sender: 0, receiver: 0, seq: 0, flags: 0xC0,
-            cmdSet: 2, cmdId: 0x8E,
-            payload: [0, 0, 1, 0x3B, 0, 2, 1, FocusTrackMode.subjectLock.rawValue])
-        b.updateSettings(ack)
-        // Negative window: another tile's ACK must not settle the waiter within it.
-        try await Task.sleep(for: .milliseconds(20))
+        // A borrowed GET only waits for an ACK if its write reached the current link.
+        func focusRequest() -> Duml.Frame? {
+            peer.snapshot.commands.first {
+                $0.cmdSet == 2 && $0.cmdId == 0x8E && $0.payload == [0, 1, 0x3B, 0]
+            }
+        }
+        _ = await HostedCondition.wait { completed || focusRequest() != nil }
+        let request = try XCTUnwrap(focusRequest(), "Selected camera must receive the focus GET")
+        // Both cameras can reply with the same sequence and opcode.
+        func ack(_ mode: FocusTrackMode) -> Duml.Frame {
+            Duml.Frame(
+                sender: request.receiver, receiver: request.sender, seq: request.seq, flags: 0xC0,
+                cmdSet: 2, cmdId: 0x8E,
+                payload: [0, 0, 1, 0x3B, 0, 2, 1, mode.rawValue])
+        }
+        b.updateSettings(ack(.productShowcase))
+        // Let the selected link make progress without answering the pending GET.
+        let probe = expectation(description: "Selected link still accepts reads")
+        peer.observeNext(Commands.audioDspGet()) { probe.fulfill() }
+        driver.send(Commands.audioDspGet())
+        await fulfillment(of: [probe], timeout: 30)
         XCTAssertFalse(completed, "Another tile's ACK cannot settle this editor")
-        a.updateSettings(ack)
+        XCTAssertEqual(model.session.status.focusTrack, previous)
+        a.updateSettings(ack(.subjectLock))
         let settled = await HostedCondition.wait { completed }
         XCTAssertTrue(settled, "Selected camera ACK reaches the existing command waiter")
         XCTAssertEqual(model.session.status.focusTrack, .subjectLock)
