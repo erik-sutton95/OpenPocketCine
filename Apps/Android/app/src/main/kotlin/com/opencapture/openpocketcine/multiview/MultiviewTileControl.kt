@@ -4,20 +4,10 @@ import com.opencapture.monitorui.MonitorTimecodeFormat
 import com.opencapture.opencine.appkit.MultiviewRecordConfirmation
 import com.opencapture.opencine.appkit.label
 import com.opencapture.opencine.multicam.RecordAll
-import com.opencapture.opencine.core.CameraSession
-import com.opencapture.opencine.core.CameraSessionID
-import com.opencapture.opencine.core.ControlAuthority
-import com.opencapture.opencine.core.MonitorEntryDescriptor
 import com.opencapture.opencine.core.MonitorEntryID
 import com.opencapture.opencine.core.MultiviewRecordReport
 import com.opencapture.opencine.core.PictureHealth
-import com.opencapture.opencine.core.PictureSourceDescriptor
 import com.opencapture.opencine.core.StreamID
-import com.opencapture.opencine.core.TelemetrySource
-import com.opencapture.opencine.multicam.MulticamGroup
-import com.opencapture.opencine.multicam.MulticamSnapshot
-import com.opencapture.opencine.multicam.RecordPlan
-import com.opencapture.opencine.multicam.RecordResult
 import com.opencapture.opencine.dji.ControlWireEvent
 import com.opencapture.opencine.dji.DjiCameraSessionAdapter
 import com.opencapture.opencine.dji.PocketControlPort
@@ -174,37 +164,3 @@ internal class MulticamTile(
     val busy: Boolean,
     val picture: PictureHealth,
 )
-
-/**
- * The engine's view of the tiles with a camera, in slot order, at one instant (iOS
- * `multicamGroup` / `multicamSnapshot`), recorded with the shared [RecordAll] policy.
- */
-internal class MultiviewMulticam(tiles: List<MulticamTile>) {
-    val group = MulticamGroup().apply {
-        for (tile in tiles) {
-            add(
-                MonitorEntryDescriptor(
-                    id = tile.id,
-                    name = tile.name,
-                    picture = PictureSourceDescriptor(tile.stream, label = tile.name),
-                    cameraSession = tile.control.id,
-                    telemetry = TelemetrySource.CAMERA_SESSION,
-                    controlAuthority = ControlAuthority.Owner,
-                ),
-            )
-        }
-    }
-    val state = MulticamSnapshot(
-        tiles.map { it.control.current },
-        tiles.associate { it.stream to it.picture },
-        tiles.filter { it.busy }.map { it.id }.toSet(),
-    ) // now: the shared host clock (MonotonicInstant.now(), MULTI-03 F1)
-    val sessions: Map<CameraSessionID, CameraSession> = tiles.associate { it.control.id to it.control }
-
-    /** The shared record-all plan (Core [RecordAll]): stop when any requested camera records. */
-    fun plan(requested: List<MonitorEntryID>, stop: Boolean): RecordPlan =
-        RecordAll.plan(requested, { stop }, group, state)
-
-    /** Revalidates and sends an approved plan; `null`: stale, nothing was sent. */
-    suspend fun submit(plan: RecordPlan): RecordResult? = RecordAll.run(plan, group, state, sessions)
-}

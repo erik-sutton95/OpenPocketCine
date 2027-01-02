@@ -5,32 +5,89 @@ import Security
 /// SoftAP SSID + password on this phone only. GetSSID after a Mimo session often
 /// returns a 1-byte `0xE4`, so reconnect cannot rely on BLE for the key.
 enum CameraWifiKeychain {
-    struct Creds: Equatable {
+    struct Creds: Codable, Equatable {
         var ssid: String
         var password: String
     }
 
-    private static let service = "com.opencapture.openpocketcine.wifi"
-
-    static func save(cameraId: UUID, advertisedName: String, ssid: String, password: String) {
-        let creds = Creds(ssid: ssid, password: password)
-        write(creds, account: account(id: cameraId))
-        if !advertisedName.isEmpty { write(creds, account: account(name: advertisedName)) }
-        if !ssid.isEmpty { write(creds, account: account(ssid: ssid)) }
+    enum SaveResult: Equatable {
+        case saved
+        case failed(OSStatus)
+        case savedWithAliasFailure(OSStatus)
     }
 
-    static func load(cameraId: UUID?, advertisedName: String?, lastSSID: String?) -> Creds? {
+    /// Keep the Security calls replaceable per operation for deterministic failure tests.
+    struct Items {
+        var update: ([String: Any], [String: Any]) -> OSStatus = {
+            SecItemUpdate($0 as CFDictionary, $1 as CFDictionary)
+        }
+        var add: ([String: Any]) -> OSStatus = { SecItemAdd($0 as CFDictionary, nil) }
+        var read: ([String: Any]) -> Data? = { query in
+            var value: CFTypeRef?
+            guard SecItemCopyMatching(query as CFDictionary, &value) == errSecSuccess else {
+                return nil
+            }
+            return value as? Data
+        }
+    }
+
+    private static let service = "com.opencapture.openpocketcine.wifi"
+
+    @discardableResult
+    static func save(
+        cameraId: UUID, advertisedName: String, ssid: String, password: String,
+        items: Items = Items()
+    ) -> SaveResult {
+        let creds = Creds(ssid: ssid, password: password)
+        guard !ssid.isEmpty, !password.isEmpty, let data = try? JSONEncoder().encode(creds) else {
+            return .failed(errSecParam)
+        }
+        let attributes: [String: Any] = [
+            kSecValueData as String: data,
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
+        ]
+
+        func write(_ account: String) -> OSStatus {
+            let query = query(for: account)
+            let status = items.update(query, attributes)
+            guard status == errSecItemNotFound else { return status }
+            return items.add(query.merging(attributes) { _, new in new })
+        }
+
+        // The camera ID is authoritative. Refresh both fallback keys only after it commits.
+        let primary = write(account(id: cameraId))
+        guard primary == errSecSuccess else { return .failed(primary) }
+        let nameStatus =
+            FoundCameraIdentity.isGenericName(advertisedName)
+            ? errSecSuccess : write(account(name: advertisedName))
+        let ssidStatus = write(account(ssid: ssid))
+        if nameStatus != errSecSuccess { return .savedWithAliasFailure(nameStatus) }
+        if ssidStatus != errSecSuccess { return .savedWithAliasFailure(ssidStatus) }
+        return .saved
+    }
+
+    static func load(
+        cameraId: UUID?, advertisedName: String?, lastSSID: String?, items: Items = Items()
+    ) -> Creds? {
+        func read(_ account: String) -> Creds? {
+            var query = query(for: account)
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+            guard let data = items.read(query),
+                let creds = try? JSONDecoder().decode(Creds.self, from: data),
+                !creds.ssid.isEmpty, !creds.password.isEmpty
+            else { return nil }
+            return creds
+        }
+
         if let cameraId, let creds = read(account(id: cameraId)) { return creds }
-        // A nameless first advert is "DJI camera" on every body — do not share that key.
-        if let advertisedName, !advertisedName.isEmpty,
-            !FoundCameraIdentity.isGenericName(advertisedName),
+        // Every body can advertise as "DJI camera". Never share that key.
+        if let advertisedName, !FoundCameraIdentity.isGenericName(advertisedName),
             let creds = read(account(name: advertisedName))
         {
             return creds
         }
-        if let lastSSID, !lastSSID.isEmpty, let creds = read(account(ssid: lastSSID)) {
-            return creds
-        }
+        if let lastSSID, !lastSSID.isEmpty { return read(account(ssid: lastSSID)) }
         return nil
     }
 
@@ -40,51 +97,19 @@ enum CameraWifiKeychain {
         if let lastSSID, !lastSSID.isEmpty { remove(account(ssid: lastSSID)) }
     }
 
-    // ---- Keychain I/O ----------------------------------------------------------------------------
-
     private static func account(id: UUID) -> String { "id.\(id.uuidString)" }
     private static func account(name: String) -> String { "name.\(name)" }
     private static func account(ssid: String) -> String { "ssid.\(ssid)" }
 
-    private static func write(_ creds: Creds, account: String) {
-        let payload = ["ssid": creds.ssid, "password": creds.password]
-        guard let data = try? JSONSerialization.data(withJSONObject: payload) else { return }
-        let query: [String: Any] = [
+    private static func query(for account: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
-        var add = query
-        add[kSecValueData as String] = data
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
-    }
-
-    private static func read(_ account: String) -> Creds? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var out: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess,
-            let data = out as? Data,
-            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: String],
-            let ssid = obj["ssid"], !ssid.isEmpty,
-            let password = obj["password"], !password.isEmpty
-        else { return nil }
-        return Creds(ssid: ssid, password: password)
     }
 
     private static func remove(_ account: String) {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-        ]
-        SecItemDelete(query as CFDictionary)
+        SecItemDelete(query(for: account) as CFDictionary)
     }
 }
