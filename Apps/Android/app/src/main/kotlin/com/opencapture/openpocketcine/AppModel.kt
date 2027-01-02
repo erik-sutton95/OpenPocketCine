@@ -1,5 +1,10 @@
 package com.opencapture.openpocketcine
 
+import com.opencapture.opencine.appkit.AndroidHeadTrackSensorBackend
+import com.opencapture.opencine.appkit.HeadTrackCamera
+import com.opencapture.opencine.appkit.HeadphoneMotionBridge
+import com.opencapture.opencine.dji.pocketGimbal
+import com.opencapture.opencine.motion.HeadTrackStop
 import com.opencapture.opencine.appkit.MonitorOperatorSessionModel
 import androidx.compose.runtime.Composable
 import com.opencapture.opencine.appkit.MonitorCaptureField
@@ -605,6 +610,34 @@ class AppModel(
         }
     }
     override val teachRepeat get() = taughtMotion.takeIf { !session.isMultiviewBorrowed && session.connectedCamera?.model?.motion != null }
+
+    private val headBridge = HeadphoneMotionBridge(
+        host = HeadTrackCamera(
+            scope = scope,
+            canDrive = {
+                canDriveGimbalPad() && shell.state.value.sceneActive && liveChromeInteractive &&
+                    liveGimbalPanel == LiveGimbalPanel.NONE && !gimbalMoveRunning.value &&
+                    teachRepeat?.active != true && !session.isTrackingActive && session.hasRecoveryPicture(0L)
+            },
+            idlePose = { if (session.phoneMotionRefusal == null) session.liveGimbalWaypoint else null },
+            acquire = {
+                session.beginPhoneMotion(teaching = true)?.let { drive ->
+                    HeadTrackCamera.Drive(drive::feedback, { target -> drive.aim(target, null) }, drive::stop)
+                }
+            },
+            presentNote = session::presentControlNote,
+            refusal = {
+                session.phoneMotionRefusal?.takeUnless { it == MotionRefusal.NoPose }?.let {
+                    HeadTrackStop(it.token, if (it.offersFollow) "Choose Follow before calibrating head lock."
+                        else "Return to live view with the gimbal idle and calibrate again.")
+                }
+            },
+        ),
+        bounds = pocketGimbal.bounds,
+        backend = AndroidHeadTrackSensorBackend(appContext),
+    )
+    override val headTracking get() = headBridge.takeIf { teachRepeat != null }
+
     override val mirrorsHorizontally get() = assist.mirrorsHorizontally
     override val labelProfile get() = camera?.captureProfile?.labels ?: CameraLabelProfile.standard
     override val waypointWideHFovDeg get() = GimbalMoveEngine.WIDE_HFOV
@@ -742,6 +775,7 @@ class AppModel(
     }
 
     override fun disconnect() {
+        headBridge.close()
         taughtMotion.cancel()
         focusBoxLocked = false
         if (shell.state.value.monitor != null) shell.close() else session.disconnect()
@@ -753,6 +787,7 @@ class AppModel(
     }
 
     override fun close() {
+        headBridge.close()
         taughtMotion.cancel()
         multiview?.dispose()
         multiview = null
