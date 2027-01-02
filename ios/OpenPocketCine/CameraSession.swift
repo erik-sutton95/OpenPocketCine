@@ -203,13 +203,25 @@ final class CameraSession {
     @ObservationIgnored private var statusFlushTask: Task<Void, Never>?
 
     @ObservationIgnored private let ble = DjiAppleBluetoothLink(host: .pocket)
+    @ObservationIgnored private var borrowedAdmission: DJICommandAdmission?
     @ObservationIgnored var datalink: DjiAppleDatalink? {
         willSet {
-            if newValue !== datalink { teachRepeat.interrupt() }
+            guard newValue !== datalink else { return }
+            teachRepeat.interrupt()
+            if isMultiviewBorrowed, let datalink { retireBorrowedEndpoint(datalink) }
         }
         didSet {
             if oldValue !== datalink {
-                controlExchange.endpoint = .init(bluetooth: ble, datalink: datalink)
+                var endpoint = DjiAppleControlEndpoint(bluetooth: ble, datalink: datalink)
+                if isMultiviewBorrowed, let datalink {
+                    // Ordinary SETs (including their retries) also carry the UDP generation.
+                    let source = DJICommandAdmission(owner: datalink.commandOwner) { true }
+                    borrowedAdmission = source
+                    endpoint.writeDatalink = { [weak datalink] frame in
+                        datalink?.send(frame, admission: source) ?? .skipped
+                    }
+                }
+                controlExchange.endpoint = endpoint
                 sessionHeartbeat.endpoint = .init(bluetooth: ble, datalink: datalink)
                 controlSeam?.linkDidChange()
             }
@@ -558,7 +570,8 @@ final class CameraSession {
     private(set) var isMultiviewControlsOnly = false
     @ObservationIgnored var multiviewControlAdmission: (() -> Bool)?
     var admitsMultiviewControl: Bool {
-        !isMultiviewControlsOnly || multiviewControlAdmission?() == true
+        (!isMultiviewBorrowed || borrowedAdmission?.admits(commandOwner) == true)
+            && (!isMultiviewControlsOnly || multiviewControlAdmission?() == true)
     }
 
     /// A camera SET can go on the wire now (the `fireCamera` admission rule).
@@ -648,15 +661,34 @@ final class CameraSession {
         }
     }
 
-    /// Borrow the tile's transport and decoder; Multiview remains the sole repair owner.
-    func updateMultiview(camera: DjiAppleSighting, driver: DjiAppleDatalink?, status: CameraStatus) {
+    struct MultiviewStation {
+        let host: String
+        let hotspot: Bool
+        var playbackRequested = false
+        let returnToLive: @MainActor () -> Void
+    }
+
+    @ObservationIgnored private(set) var borrowedStation: MultiviewStation?
+
+    /// Borrow the tile's transport and decoder. Only the verified Live View gets media.
+    func updateMultiview(
+        camera: DjiAppleSighting, driver: DjiAppleDatalink?, status: CameraStatus,
+        station: MultiviewStation? = nil
+    ) {
         guard isMultiviewBorrowed else { return }
         if connectedCamera?.id != camera.id {
+            datalink = nil
             controlBinding.beginConnection()
             cameraReportedCapture = CameraStatus()
         }
         connectedCamera = camera
         datalink = driver
+        if let station, let driver, !isMultiviewControlsOnly {
+            borrowedStation = station
+            stationHost = station.host
+            connectionSetup = station.hotspot ? .phoneHotspot : .wifi
+            bindMediaIngress(driver)
+        }
         // Tile settings are decoded reports; editor pins live only in this borrowed session.
         cameraReportedCapture = status
         self.status = status
@@ -672,7 +704,7 @@ final class CameraSession {
         gimbal.adoptPose(pose)
     }
     func noteMultiviewFrame() {
-        guard isMultiviewBorrowed, !isMultiviewControlsOnly else { return }
+        guard isMultiviewBorrowed, !isMultiviewControlsOnly, admitsMultiviewControl else { return }
         noteLiveFrame()
     }
     func receiveMultiview(_ frame: Duml.Frame) {
@@ -683,27 +715,49 @@ final class CameraSession {
         let warming = decoder.lastPresentedAt == nil
         if warming != isFeedWarming { isFeedWarming = warming }
     }
+    /// Revoke while the old link is still available to stop native motion. The tile
+    /// keeps its decoder, transport, cached picture and Live View presentation.
+    private func retireBorrowedEndpoint(_ outgoing: DjiAppleDatalink) {
+        borrowedAdmission = nil
+        statusFlushTask?.cancel()
+        statusFlushTask = nil
+        if !isMultiviewControlsOnly {
+            gimbal.endStick(cancelMove: true)
+            gimbal.resetControls()
+            subjectTracking.reset()
+            clearFaceAF()
+            faceAFArmTask?.cancel()
+            faceAFArmTask = nil
+            faceAFArmed = false
+            zoomGesture.reset()
+        }
+        if borrowedStation != nil {
+            outgoing.onMediaFrame = nil
+            outgoing.setMediaBrowsing(false)
+            borrowedStation = nil
+            stationHost = nil
+            connectionSetup = .cameraWiFi
+            resetMediaSession()
+        }
+        commandTimeoutsAt.removeAll()
+        cameraSettings.retire()
+        tapFocus.retire()
+        editorReconciliation.retire()
+        controlExchange.retire(CancellationError())
+        autoExposureLock = nil
+        autoWhiteBalanceLock = nil
+        controlBusy = false
+        controlNote = nil
+        isFeedWarming = true
+    }
+
     func releaseMultiview() {
         guard isMultiviewBorrowed else { return }
+        datalink = nil
         controlBinding.retire(.requested)
         cameraReportedCapture = CameraStatus()
-        editorReconciliation.clearFormat()
-        if isMultiviewControlsOnly {
-            // Detach only this editor's commands. The tile keeps its transport,
-            // decoder callbacks, frame samples, pose and recovery ownership.
-            datalink = nil
-            multiviewControlAdmission = nil
-            phase = .idle
-            cameraSettings.retire()
-            controlExchange.retire(CancellationError())
-            return
-        }
-        gimbal.endStick(cancelMove: true)
-        subjectTracking.stopPolling()
-        tapFocus.retire()
-        faceAFArmTask?.cancel()
-        controlExchange.retire(CancellationError())
-        datalink = nil
+        multiviewControlAdmission = nil
+        phase = .idle
     }
 
     func startScan() {
@@ -2735,8 +2789,10 @@ final class CameraSession {
         }
         let moving = isFaceSceneMoving
         tickFaceBoxes(sceneMoving: moving)
+        let generation = controlGeneration
         faceDetector.consider(buffer, rectanglesOnly: moving) { [weak self] result in
-            self?.applyDetectedFaces(result.faces)
+            guard let self, self.controlGeneration == generation else { return }
+            self.applyDetectedFaces(result.faces)
         }
         tickFacePriority(from: buffer)
     }
@@ -2954,6 +3010,7 @@ final class CameraSession {
         logSend: Bool = true, admission: DJICommandAdmission? = nil
     ) async -> Bool {
         let generation = controlGeneration
+        let admission = admission ?? borrowedAdmission
         guard !Task.isCancelled, admission?.admits(commandOwner) ?? true,
             DjiAppleCameraSettings.requestControlGeneration.map({ $0 == generation }) ?? true
         else { return false }
@@ -4645,12 +4702,7 @@ final class CameraSession {
             guard let self, let dl, self.datalink === dl else { return }
             self.decoder.noteCompressedDiscontinuity()
         }
-        // Admission was captured by the raw UDP callback before this actor queue.
-        dl.onMediaFrame = { [weak self, weak dl] frame, admission in
-            guard let self, let dl, self.datalink === dl, let admission else { return }
-            _ = self.cameraMedia.mediaService?.ingest(frame, admission: admission)
-        }
-        cameraMedia.mediaService?.attachIngress(dl.mediaIngress)
+        bindMediaIngress(dl)
         dl.onStatusFrame = { [weak self, weak dl] frame in
             guard let self, let dl, self.datalink === dl else { return }
             self.applyIncomingStatus(frame)
@@ -4659,6 +4711,15 @@ final class CameraSession {
             guard let self, let dl, self.datalink === dl else { return }
             self.ingestAccessUnit(accessUnit)
         }
+    }
+
+    private func bindMediaIngress(_ dl: DjiAppleDatalink) {
+        // Admission was captured by the raw UDP callback before this actor queue.
+        dl.onMediaFrame = { [weak self, weak dl] frame, admission in
+            guard let self, let dl, self.datalink === dl, let admission else { return }
+            _ = self.cameraMedia.mediaService?.ingest(frame, admission: admission)
+        }
+        cameraMedia.mediaService?.attachIngress(dl.mediaIngress)
     }
 
     /// Android parity: offer every datalink frame to the opcode waiter.
@@ -4743,7 +4804,11 @@ final class CameraSession {
     var hasMediaDatalink: Bool { datalink != nil }
 
     func sendMediaFrame(_ frame: Duml.Frame) {
-        _ = datalink?.send(frame)
+        if let borrowedAdmission {
+            _ = datalink?.send(frame, admission: borrowedAdmission)
+        } else if !isMultiviewBorrowed {
+            _ = datalink?.send(frame)
+        }
     }
 
     func rejoinSoftAPAfterInternetHop(isCurrent: @escaping @MainActor () -> Bool = { true }) async {
@@ -4761,7 +4826,18 @@ final class CameraSession {
         DjiAppleWiFiJoiner.leave(ssid: ssid, host: networkHost, isCurrent: isCurrent)
     }
 
-    func sendEnterPlayback() { datalink?.enterPlayback() }
+    func sendEnterPlayback() {
+        borrowedStation?.playbackRequested = true
+        datalink?.enterPlayback()
+    }
+
+    /// A canceled catalog acquisition may never have asked the camera to enter playback.
+    func finishBorrowedPlayback() {
+        guard let station = borrowedStation, station.playbackRequested else { return }
+        borrowedStation?.playbackRequested = false
+        station.returnToLive()
+    }
+
     func sendExitPlayback() { datalink?.exitPlayback() }
 
     func awaitMediaOpcode(

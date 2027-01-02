@@ -35,6 +35,7 @@ import android.provider.Settings
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,6 +59,7 @@ import com.opencapture.openpocketcine.multiview.MultiviewQualificationPolicy
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.opencapture.opencine.appkit.AppShell
+import com.opencapture.opencine.appkit.IntegrationPairingFlow
 import com.opencapture.opencine.appkit.ShellBrand
 import com.opencapture.opencine.appkit.ShellActions
 import com.opencapture.opencine.appkit.PairingWizard
@@ -294,21 +296,12 @@ private fun LinkExperience(
 ) {
     val context = LocalContext.current
     val state by model.cameras.state.collectAsState()
-    // No saved camera opens the pair page, as at first launch.
-    val pairing = state.saved.isEmpty() || model.pairing
-    var showReportingPrivacy by remember { mutableStateOf(false) }
     val phase by model.session.phaseFlow.collectAsState()
     val radioOn by model.session.radioOn.collectAsState()
     // The DJI integration declares its nearby tap (pair at once) and setup naming (none).
-    AppShell(model.shell, ShellBrand("OpenPocketCine"),
-        ShellActions(
-            diagnostics = { DiagnosticCenter.shareReport(context, model.session) },
-            reportProblem = { model.problemReportOpen = true },
-            multiview = if (MultiviewQualificationPolicy.tileCount > 1) model::openMultiview else null,
-        ),
-        monitor = { LiveViewScreen(model) },
-        page = { ShellCoverPage(model, it) },
-        coverPresentation = com.opencapture.opencine.appkit.ShellCoverPresentation.SHELL,
+    PocketShell(
+        model,
+        multiview = if (MultiviewQualificationPolicy.tileCount > 1) model::openMultiview else null,
         pairingFlow = pairingWizard(
             label = PairingWizard.phaseLabel(
                 when {
@@ -325,7 +318,31 @@ private fun LinkExperience(
             // local startup guard's sibling for the pairing wizard's blocker step.
             onBlocker = { if (model.reviewLaunch == null) { if (!discovery.granted) discovery.request() else onEnableBluetooth() } },
             content = { PairingCallouts(model, discovery, onEnableBluetooth) },
-        ))
+        ),
+    )
+}
+
+/** Each monitor owns its cover state, including a monitor borrowed from a tile. */
+@Composable
+internal fun PocketShell(
+    model: AppModel, multiview: (() -> Unit)? = null, pairingFlow: IntegrationPairingFlow? = null,
+) {
+    val context = LocalContext.current
+    var showReportingPrivacy by remember { mutableStateOf(false) }
+    AppShell(model.shell, ShellBrand("OpenPocketCine"),
+        ShellActions(
+            diagnostics = { DiagnosticCenter.shareReport(context, model.session) },
+            reportProblem = { model.problemReportOpen = true },
+            multiview = multiview,
+        ),
+        monitor = { LiveViewScreen(model) },
+        page = { cover ->
+            BackHandler { model.shell.dismissCover() }
+            ShellCoverPage(model, cover)
+        },
+        coverPresentation = com.opencapture.opencine.appkit.ShellCoverPresentation.SHELL,
+        pairingFlow = pairingFlow,
+    )
     if (model.problemReportOpen) {
         ManualProblemReportDialog(model = model, onClose = { model.problemReportOpen = false }, onPrivacy = { showReportingPrivacy = true })
     }

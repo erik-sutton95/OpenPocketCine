@@ -31,6 +31,53 @@ import os
         XCTAssertEqual(fixture.session.mediaLibrary.visibility, .allRecords)
     }
 
+    func testBorrowedRouteAndMediaIngressFollowOnlyTheVerifiedTile() async throws {
+        let stage = MultiviewSession()
+        let tile = stage.tiles[0]
+        tile.camera = FileAccessFixture.camera
+        let first = DjiAppleDatalink(port: 9004, tcpPoke: false, pairingToken: "", stationHost: station)
+        let second = DjiAppleDatalink(port: 9004, tcpPoke: false, pairingToken: "", stationHost: "192.0.2.51")
+        defer { stage.closeLiveView(); first.close(); second.close() }
+        tile.driver = first
+        tile.controlHost = station
+        tile.controlLinkUp = true
+        tile.stationHotspot = true
+        XCTAssertTrue(stage.openLiveView(slot: 0))
+        let session = try XCTUnwrap(tile.liveModel?.session)
+        XCTAssertEqual(session.connectionSetup, .phoneHotspot)
+        XCTAssertEqual(session.mediaRoute.host, station)
+        XCTAssertNotNil(first.onMediaFrame)
+        let service = await session.connectedMediaService()
+        XCTAssertNotNil(service)
+        let firstPort = try XCTUnwrap(session.cameraMedia.mediaPort)
+        XCTAssertEqual(firstPort.mediaFacts?.canQuery, true)
+        session.beginMediaBrowse()
+        session.endMediaBrowse()
+        XCTAssertEqual(tile.playbackExit.step(inPlayback: false), .clear, "No playback request, no enable")
+        session.beginMediaBrowse()
+        XCTAssertTrue(tile.browsingMedia)
+        session.sendEnterPlayback()
+        session.endMediaBrowse()
+        XCTAssertFalse(tile.browsingMedia)
+        XCTAssertNil(session.cameraMedia.resumeLiveTask)
+        XCTAssertEqual(tile.playbackExit.step(inPlayback: false), .enableLiveView)
+        XCTAssertEqual(tile.playbackExit.step(inPlayback: false), .clear)
+
+        tile.driver = second
+        XCTAssertNil(first.onMediaFrame)
+        XCTAssertNil(second.onMediaFrame)
+        XCTAssertFalse(session.canReachCameraMedia)
+        tile.controlHost = "192.0.2.51"
+        tile.controlLinkUp = true
+        tile.lendEndpoint(to: session)
+        XCTAssertEqual(session.mediaRoute.host, "192.0.2.51")
+        XCTAssertNotNil(second.onMediaFrame)
+        XCTAssertNotEqual(firstPort.mediaFacts?.canQuery, true)
+        stage.closeLiveView()
+        XCTAssertNil(second.onMediaFrame)
+        XCTAssertFalse(second.isClosed)
+    }
+
     func testAStationThatRefusesIsAskedOnceAndSaysWhyAtOnce() async throws {
         let fixture = FileAccessFixture(host: station)
         defer { fixture.close() }
@@ -84,14 +131,27 @@ import os
     let manager = FileAccessFileManager()
     let media: CameraMedia
     let session: CameraSession
+    let tile = MultiviewSession.Tile()
+    static let camera = DjiAppleSighting(id: UUID(), name: "OsmoPocket4P-Test",
+        model: .resolve(modelId: 0x22, name: "OsmoPocket4P-Test"), modelId: 0x22)
+
     init(host: String?) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FileAccessURLProtocol.self]
         media = CameraMedia(fileManager: manager, httpConfiguration: configuration)
-        session = CameraSession(borrowing: HevcDecoder(), cameraMedia: media)
-        if let host { media.route = { .init(host: host, addressing: .storageQuery) } }
-        session.datalink = DjiAppleDatalink(port: 9004, tcpPoke: false, pairingToken: "")
-        session.phase = .live
+        let driver = DjiAppleDatalink(port: 9004, tcpPoke: false, pairingToken: "", stationHost: host)
+        if let host {
+            session = CameraSession(borrowing: tile.decoder, cameraMedia: media)
+            tile.camera = Self.camera
+            tile.driver = driver
+            tile.controlHost = host
+            tile.controlLinkUp = true
+            tile.lendEndpoint(to: session)
+        } else {
+            session = CameraSession(cameraMedia: media)
+            session.datalink = driver
+            session.phase = .live
+        }
     }
     var offersCameraPlayback: Bool {
         let codec = PocketMediaCatalogCodec(source: { nil }, sourceOwnsFavorites: { false }, shotColor: { _ in nil })
@@ -102,6 +162,7 @@ import os
     }
     func close() {
         session.disconnect()
+        tile.close()
         session.decoder.close()
         try? FileManager.default.removeItem(at: manager.support)
         FileAccessURLProtocol.state.withLock { $0 = .init() }

@@ -89,6 +89,7 @@ import com.opencapture.opencine.dji.StrayPlaybackExit
 import com.opencapture.opencine.dji.interruptibleDatalinkOpen
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -97,7 +98,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import com.opencapture.opencine.runtime.InspectorPreviewPipeline
@@ -181,14 +182,15 @@ class MultiviewSession(
             state = ::recordState,
             send = { start ->
                 val endpoint = driver
-                if (endpoint == null || endpoint.isClosed) {
+                if (endpoint == null || endpoint.isClosed || endpoint.isRebuilding) {
                     false
                 } else {
                     lastCommandAt = SystemClock.elapsedRealtime()
                     // TimeLapse starts and stops on the shutter opcode and answers there too.
                     val command = RecordCommand.of(start, settings.shootingMode)
                     recordReplyKey = command.replyKey
-                    withContext(Dispatchers.IO) { endpoint.sendCommand(command.kind, command.extra) }
+                    // The driver queues writes on its TX executor. Bind this one before yielding.
+                    endpoint.sendCommand(command.kind, command.extra)
                     true
                 }
             },
@@ -257,12 +259,22 @@ class MultiviewSession(
                 }
             }
         }
-        var driver: DatalinkDriver? = null
-            set(value) {
-                val replaced = field !== value
-                if (replaced) closeControls()
+        private class Candidate(val link: DatalinkDriver, val cameraId: String) {
+            val reply = CompletableDeferred<ByteArray>()
+            var identity: ByteArray? = null
+        }
+        private var candidate: Candidate? = null
+        private var verifiedIdentity: ByteArray? = null
+        private var lastStationRebuild: Long? = null
+
+        /** Only a registered endpoint may be visible to controls or the borrowed monitor. */
+        @Volatile var driver: DatalinkDriver? = null
+            internal set(value) {
+                if (field === value) return
+                closeControls()
+                if (value != null) previewStarted = decoder.beginPresentationProbe()
                 field = value
-                if (replaced) control.linkDidChange()
+                control.linkDidChange()
                 liveModel?.session?.updateMultiview(camera, value, latestSettings)
             }
         var connecting: Boolean
@@ -321,10 +333,7 @@ class MultiviewSession(
         var publishing: Boolean
             get() = member.publishing
             set(value) { member.publishing = value }
-        /** The member link's own record that its control link is up (it reported `CONTROLLING`). */
-        private var controlLinkUp = false
-        /** The status this link last reported; read on the decoder thread. */
-        @Volatile private var reported: MultiviewLinkStatus? = null
+        private var reported by mutableStateOf<MultiviewLinkStatus?>(null)
         var recordingBusy: Boolean
             get() = member.recordingBusy
             set(value) { member.recordingBusy = value }
@@ -453,7 +462,8 @@ class MultiviewSession(
             get() = when {
                 failureMessage != null -> PictureHealth.FAILED
                 recovering -> PictureHealth.STALLED
-                hasPicture -> PictureHealth.LIVE
+                reported == MultiviewLinkStatus.LIVE -> PictureHealth.LIVE
+                hasPicture -> PictureHealth.STALLED
                 else -> PictureHealth.STARTING
             }
 
@@ -481,9 +491,10 @@ class MultiviewSession(
             expecting: ByteArray?,
             network: StationNetwork,
         ): ByteArray {
-            driver?.close()
-            driver = null
-            controlLinkUp = false
+            close()
+            // The DJI commissioner supplies the BLE identity, including for the first LAN search.
+            val expected = expecting ?: identity ?: throw MultiviewFailure.Unavailable()
+            lastStationRebuild = null
             // A new link starts DJI's watchdog ladder over; the member's budget stays the coordinator's.
             recovery.reset()
             playbackExit = StrayPlaybackExit()
@@ -501,14 +512,71 @@ class MultiviewSession(
                 cameraModel = camera.model, host = address,
             )
             wire(driver)
-            this.driver = driver
-            driver.onStatusFrame = { frame ->
-                if (this.driver === driver) {
-                    if ((frame.flags and 0x80) != 0) {
-                        if (responses.size > 128) responses.clear()
-                        responses[frame.key] = frame to SystemClock.elapsedRealtime()
-                    }
-                    if (controlLinkUp) {
+            return identifyCandidate(driver, expected) { readStationIdentity(driver) }
+        }
+
+        /** Revoke the old loan before any suspension, including for a new handshake on the same socket owner. */
+        internal suspend fun identifyCandidate(
+            next: DatalinkDriver, expecting: ByteArray, readIdentity: suspend () -> ByteArray?,
+        ): ByteArray {
+            if (driver === next) driver = null else if (driver != null || candidate != null) close()
+            val selected = camera ?: run {
+                next.close()
+                throw CancellationException("multiview camera removed")
+            }
+            val pending = Candidate(next, selected.id)
+            candidate = pending
+            try {
+                val proven = readIdentity()
+                requireCurrent(pending)
+                if (proven == null || proven.isEmpty() || !proven.contentEquals(expecting)) {
+                    throw MultiviewFailure.Message("This network connection did not identify the selected camera.")
+                }
+                pending.identity = proven.copyOf()
+                return proven
+            } finally {
+                if (candidate === pending && pending.identity == null) close()
+            }
+        }
+
+        private fun requireCurrent(pending: Candidate) {
+            if (candidate !== pending || pending.cameraId != camera?.id || pending.link.isClosed || pending.link.isRebuilding) {
+                throw CancellationException("multiview link changed")
+            }
+        }
+
+        private suspend fun readStationIdentity(link: DatalinkDriver): ByteArray? {
+            val pending = candidate ?: throw CancellationException("multiview link closed")
+            withTimeoutOrNull(STATION_OPEN_MS) {
+                interruptibleDatalinkOpen { link.open(identityOnly = true) }
+            } ?: throw MultiviewFailure.Timeout()
+            requireCurrent(pending)
+            link.onStatusFrame = { frame ->
+                if (candidate === pending && frame.flags and 0x80 != 0 && frame.key == IDENTITY_KEY) {
+                    pending.reply.complete(frame.payload)
+                }
+            }
+            link.sendCommand(DjiNative.CMD_GET_WIFI_SSID)
+            return withTimeoutOrNull(8_000) { pending.reply.await() }
+        }
+
+        private suspend fun registerCandidate(camera: FoundCamera): DatalinkDriver {
+            val pending = candidate ?: throw CancellationException("multiview link closed")
+            val identity = pending.identity ?: throw CancellationException("multiview identity pending")
+            val link = pending.link
+            try {
+                requireCurrent(pending)
+                if (camera.id != pending.cameraId) throw CancellationException("multiview camera changed")
+                withContext(Dispatchers.IO) { link.completeRegistration() }
+                requireCurrent(pending)
+                responses.clear()
+                recordingObservation = null
+                link.onStatusFrame = { frame ->
+                    if (driver === link) {
+                        if (frame.flags and 0x80 != 0) {
+                            if (responses.size > 128) responses.clear()
+                            responses[frame.key] = frame to SystemClock.elapsedRealtime()
+                        }
                         updateSettings(frame)
                         liveModel?.session?.receiveMultiview(frame)
                         controlsModel?.session?.receiveMultiview(frame)
@@ -519,52 +587,38 @@ class MultiviewSession(
                         }
                     }
                 }
+                verifiedIdentity = identity
+                candidate = null
+                driver = link
+                return link
+            } finally {
+                if (candidate === pending) close()
             }
-            withTimeout(STATION_OPEN_MS) { interruptibleDatalinkOpen { driver.open(identityOnly = true) } }
-            val sent = SystemClock.elapsedRealtime()
-            driver.sendCommand(DjiNative.CMD_GET_WIFI_SSID)
-            val deadline = sent + 8_000
-            var reply: DumlFrame? = null
-            while (SystemClock.elapsedRealtime() < deadline) {
-                responses[IDENTITY_KEY]?.takeIf { it.second >= sent }?.let { reply = it.first }
-                if (reply != null) break
-                delay(50)
-            }
-            val proven = reply?.payload
-            if (proven == null || (expecting != null && !proven.contentEquals(expecting))) {
-                throw MultiviewFailure.Message("This network connection did not identify the selected camera.")
-            }
-            return proven
         }
 
         override suspend fun startPreview(camera: FoundCamera) {
-            val driver = driver ?: throw CancellationException("multiview link closed")
-            withContext(Dispatchers.IO) { driver.completeRegistration() }
-            controlLinkUp = true
+            val driver = registerCandidate(camera)
             report(MultiviewLinkStatus.CONTROLLING)
-            liveModel?.session?.updateMultiview(camera, driver, latestSettings)
             multiviewLog("multiview: station camera identity verified")
             val input = claimedInput()
             driver.onAccessUnit = { au, epoch ->
-                if (decoder.decode(au, input, epoch)) {
-                    if (!hasPicture || reported != MultiviewLinkStatus.LIVE) {
-                        android.os.Handler(android.os.Looper.getMainLooper()).post {
-                            if (this.driver === driver) {
-                                if (!hasPicture) multiviewLog("multiview: station preview enqueued")
-                                hasPicture = true
-                                report(MultiviewLinkStatus.LIVE)
-                            }
+                if (this.driver === driver && decoder.decode(au, input, epoch) && !hasPicture) {
+                    android.os.Handler(android.os.Looper.getMainLooper()).post {
+                        if (this.driver === driver) {
+                            if (!hasPicture) multiviewLog("multiview: station preview enqueued")
+                            hasPicture = true
                         }
                     }
                 }
             }
             decoder.onParameterSetsChanged = {
                 android.os.Handler(android.os.Looper.getMainLooper()).post {
-                    if (this.driver === driver && controlLinkUp) sendEnable(driver, camera)
+                    if (this.driver === driver) sendEnable(driver, camera)
                 }
             }
             // Subscribe is fire-and-forget; an enable in the same burst is ignored.
             delay(SUBSCRIBE_SETTLE_MS)
+            if (this.driver !== driver) throw CancellationException("multiview link changed")
             withContext(Dispatchers.IO) {
                 val nanoGate = camera.model.usesNanoLiveViewGate
                 if (nanoGate) driver.sendNanoGate(start = true)
@@ -573,11 +627,11 @@ class MultiviewSession(
                 }
                 driver.startLiveView(camera.model.liveViewEnableReceiver)
             }
+            if (this.driver !== driver) throw CancellationException("multiview link changed")
             lastEnable = SystemClock.elapsedRealtime()
             enableSends = 1
             publishing = true
-            previewStarted = SystemClock.elapsedRealtime()
-            if (!hasPicture) report(MultiviewLinkStatus.AWAITING_PICTURE)
+            report(MultiviewLinkStatus.AWAITING_PICTURE)
         }
 
         // The camera stops video ~10 s after the last registration; this heartbeat is never
@@ -595,13 +649,21 @@ class MultiviewSession(
         }
 
         override fun close() {
-            driver?.close()
+            val pending = candidate
+            candidate = null
+            pending?.reply?.cancel()
+            val previous = driver
             driver = null
-            controlLinkUp = false
+            verifiedIdentity = null
+            previewStarted = null
+            reported = null
+            pending?.link?.close()
+            previous?.close()
         }
 
         internal fun sendEnable(driver: DatalinkDriver, camera: FoundCamera) {
-            scope.launch(Dispatchers.IO) { driver.startLiveView(camera.model.liveViewEnableReceiver) }
+            if (this.driver !== driver) return
+            driver.startLiveView(camera.model.liveViewEnableReceiver)
             lastEnable = SystemClock.elapsedRealtime()
             enableSends += 1
         }
@@ -624,6 +686,7 @@ class MultiviewSession(
                     sendEnable(driver, camera ?: return null)
                     // The stream stopped for playback, not for a fault: its ladder starts over.
                     recovery.reset()
+                    previewStarted = decoder.beginPresentationProbe()
                     decoder.beginIDRHold()
                     report(MultiviewLinkStatus.AWAITING_PICTURE)
                     multiviewLog("multiview: playback left, live view enabled")
@@ -646,8 +709,12 @@ class MultiviewSession(
             val auAge = driver.lastAccessUnitAt?.let { now - it }
             val udpAlive = (videoAge != null && videoAge < LiveViewEnablePolicy.STALL_MS) ||
                 (auAge != null && auAge < LiveViewEnablePolicy.STALL_MS)
-            // A sustained live transport restores the member's rejoin budget.
-            context.observeHealth(udpAlive)
+            val preview = MultiviewPreview(
+                now, previewStarted ?: return MultiviewRepairStep.Handled,
+                driver.lastVideoPacketAt, driver.lastAccessUnitAt, decoder.lastDecoderOutputAt, decoder.lastPresentedAt,
+                decoder.decoderOutputExpected, decoder.referenceRecoveryNeeded || decoder.failedThisGeneration,
+            )
+            context.observeHealth(preview.fresh)
             val presentedAge = decoder.lastPresentedAt?.let { now - it }
             val presentFrozen = udpAlive && presentedAge != null && presentedAge > LiveViewEnablePolicy.STALL_MS
             val json = buildString {
@@ -665,7 +732,7 @@ class MultiviewSession(
                 age(driver.lastVideoPacketAt)?.let { append(",\"lastVideoPacketAge\":$it") }
                 age(driver.lastAccessUnitAt)?.let { append(",\"lastAccessUnitAge\":$it") }
                 age(driver.lastStatusAt)?.let { append(",\"lastStatusAge\":$it") }
-                age(driver.lastRebuildAt)?.let { append(",\"secondsSinceLastRebuild\":$it") }
+                age(lastStationRebuild ?: driver.lastRebuildAt)?.let { append(",\"secondsSinceLastRebuild\":$it") }
                 age(lastEnable)?.let { append(",\"secondsSinceLastEnable\":$it") }
                 age(lastCommandAt)?.let { append(",\"secondsSinceCameraSet\":$it") }
                 // A lost packet leaves the decoder waiting for an IRAP the Pocket only sends
@@ -683,6 +750,7 @@ class MultiviewSession(
                 checkForegroundDecoder = false
                 if (decoder.failedThisGeneration || presentFrozen || decoder.lastPresentedAt == null) {
                     decoder.prepareAfterForeground()
+                    previewStarted = decoder.beginPresentationProbe()
                     sendEnable(driver, camera ?: return MultiviewRepairStep.Handled)
                     foregroundRepairAt = now
                     multiviewLog("multiview: foreground decoder repair, socket retained")
@@ -696,7 +764,11 @@ class MultiviewSession(
                     if (presentFrozen) foregroundRejoin = true
                 }
             }
-            val action = if (foregroundRejoin) "fullSessionRejoin" else recovery.action(json)
+            val decision = if (foregroundRejoin) "fullSessionRejoin" else recovery.action(json)
+            val action = if (decision == "none" && pathReady && udpAlive && decoder.isPresentationReady &&
+                preview.expired && !LiveViewEnablePolicy.shouldHoldForGopReset(now - lastEnable, videoAge) &&
+                !CameraCommands.shouldHoldCameraSetWatchdog(age(lastCommandAt), age(driver.lastVideoPacketAt))
+            ) "fullSessionRejoin" else decision
             if (decoder.awaitingIdr &&
                 LiveViewEnablePolicy.shouldReleaseIDRHold(
                     awaitingIDR = true, udpReceiveAlive = udpAlive,
@@ -706,13 +778,18 @@ class MultiviewSession(
             ) {
                 decoder.endIDRHold()
             }
-            if (action == "none") return MultiviewRepairStep.Healthy
+            if (action == "none") {
+                if (preview.fresh && reported != MultiviewLinkStatus.LIVE) report(MultiviewLinkStatus.LIVE)
+                if (!preview.fresh && reported == MultiviewLinkStatus.LIVE) report(MultiviewLinkStatus.RECONNECTING)
+                // A missing path is timed by the coordinator in its Healthy branch.
+                return if (preview.fresh || !pathReady) MultiviewRepairStep.Healthy else MultiviewRepairStep.Handled
+            }
             multiviewLog("multiview: repair action=$action snapshot=$json")
             val camera = camera ?: return MultiviewRepairStep.Handled
             if (action == "requestKeyframe") {
                 // Nothing broke: the last picture stays up, and the decoder takes the keyframe.
                 sendEnable(driver, camera)
-                return MultiviewRepairStep.Healthy
+                return MultiviewRepairStep.Handled
             }
             report(MultiviewLinkStatus.RECONNECTING)
             if (action == "resendLiveViewEnable") {
@@ -724,16 +801,24 @@ class MultiviewSession(
             if (action == "rebuildVTSession") {
                 // Keep the socket and last picture; a fresh codec takes the IRAP this enable requests.
                 decoder.rebuildPresentation()
+                previewStarted = decoder.beginPresentationProbe()
                 sendEnable(driver, camera)
                 return MultiviewRepairStep.Handled
             }
             if (action == "fullSessionRejoin") return MultiviewRepairStep.Repair { MultiviewRepairResult.Rejoin }
             return MultiviewRepairStep.Repair {
                 try {
-                    withContext(Dispatchers.IO) { driver.rebuildUdp() }
+                    if (!context.running() || this.driver !== driver) return@Repair MultiviewRepairResult.Done
+                    val expected = verifiedIdentity ?: return@Repair MultiviewRepairResult.Rejoin
+                    // open(identityOnly) rebinds UDP while retaining the TCP poke. An ordinary
+                    // rebuild would register before checking the camera at this address.
+                    lastStationRebuild = SystemClock.elapsedRealtime()
+                    identifyCandidate(driver, expected) { readStationIdentity(driver) }
+                    registerCandidate(camera)
+                    delay(SUBSCRIBE_SETTLE_MS)
                     if (context.running() && this.driver === driver) {
-                        sendEnable(driver, camera)
                         decoder.beginIDRHold()
+                        sendEnable(driver, camera)
                     }
                     MultiviewRepairResult.Done
                 } catch (error: CancellationException) {
@@ -1049,8 +1134,9 @@ class MultiviewSession(
         override fun openLiveView(slot: Int): Boolean {
             val tile = tiles[slot]
             val camera = tile.camera ?: return false
+            val link = tile.driver?.takeUnless { it.isClosed || it.isRebuilding } ?: return false
             val model = AppModel(app, borrowing = tile.decoder, teleprompter = appModel?.teleprompter)
-            model.session.updateMultiview(camera, tile.driver, tile.latestSettings)
+            model.session.updateMultiview(camera, link, tile.latestSettings)
             model.session.adoptMultiviewPose(tile.pose)
             model.setBorrowedLut(tile.lutEnabled)
             model.borrowMonitor(camera) { releaseLiveView(tile) }
@@ -1067,6 +1153,7 @@ class MultiviewSession(
                 val camera = tile.camera ?: continue
                 if (!tile.publishing) continue
                 tile.decoder.rebuildPresentation()
+                tile.previewStarted = tile.decoder.beginPresentationProbe()
                 tile.sendEnable(driver, camera)
                 tile.checkForegroundDecoder = true
             }
@@ -1081,6 +1168,7 @@ class MultiviewSession(
             val tile = tiles[slot]
             when (change) {
                 MultiviewMemberChange.CAMERA -> {
+                    tile.close()
                     tile.closeControls()
                     tile.control.linkDidChange()
                 }

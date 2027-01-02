@@ -165,15 +165,16 @@ import OpenCineDJIApple
         XCTAssertFalse(driver.isClosed)
         driver.close()
     }
-    func testLeavingBorrowedLiveViewCancelsProgrammedMove() async throws {
-        let decoder = HevcDecoder()
+    func testBorrowedMotionFollowsStageActivityAndStopsOnReturnToStage() async throws {
+        let stage = MultiviewSession()
+        let tile = stage.tiles[0]
+        let decoder = tile.decoder
         decoder.effects.histogram = true
         decoder.unlockHardwareDecoder()
-        let borrowed = CameraSession(borrowing: decoder)
         let driver = DjiAppleDatalink(
             port: 9004, tcpPoke: false, pairingToken: "test", stationHost: "192.168.1.10")
         defer {
-            borrowed.releaseMultiview()
+            stage.closeLiveView()
             driver.close()
             decoder.reset()
         }
@@ -183,7 +184,16 @@ import OpenCineDJIApple
         let camera = DjiAppleSighting(
             id: UUID(), name: "OsmoPocket4P-Test",
             model: .resolve(modelId: 0x22, name: "OsmoPocket4P-Test"), modelId: 0x22)
-        borrowed.updateMultiview(camera: camera, driver: driver, status: CameraStatus())
+        tile.camera = camera
+        tile.driver = driver
+        tile.controlHost = "192.168.1.10"
+        tile.controlLinkUp = true
+        stage.setApplicationActive(false)
+        XCTAssertTrue(stage.openLiveView(slot: 0))
+        let borrowed = try XCTUnwrap(tile.liveModel?.session)
+        XCTAssertFalse(borrowed.gimbalControlSceneActive)
+        stage.setApplicationActive(true)
+        XCTAssertTrue(borrowed.gimbalControlSceneActive)
         borrowed.receiveMultiview(
             .init(
                 sender: 0, receiver: 0, seq: 1, flags: 0, cmdSet: 4, cmdId: 5,
@@ -196,8 +206,27 @@ import OpenCineDJIApple
         XCTAssertTrue(borrowed.gimbalMoveRunning, borrowed.controlNote ?? "Move did not start")
         XCTAssertEqual(borrowed.gimbalStartCountdown, 3)
 
-        borrowed.releaseMultiview()
+        stage.setApplicationActive(false)
+        XCTAssertFalse(borrowed.gimbalMoveRunning)
+        XCTAssertNil(borrowed.gimbalStartCountdown)
+        borrowed.gimbal.runProgrammedMove()
+        XCTAssertFalse(borrowed.gimbalMoveRunning)
+        stage.setApplicationActive(true)
+        XCTAssertTrue(borrowed.gimbalControlSceneActive)
+        XCTAssertFalse(borrowed.gimbalMoveRunning)
+        XCTAssertFalse(borrowed.hasFeedRecoveryInFlight)
+        XCTAssertTrue(borrowed.datalink === driver)
 
+        // Simulate the host state after the native controller has taken over the move.
+        borrowed.gimbalMoveRunning = true
+        borrowed.gimbalMoveCanPause = true
+        stage.setApplicationActive(false)
+        XCTAssertFalse(borrowed.gimbalMoveRunning)
+        XCTAssertFalse(borrowed.gimbalMoveCanPause)
+        stage.setApplicationActive(true)
+        borrowed.gimbal.runProgrammedMove()
+        XCTAssertTrue(borrowed.gimbalMoveRunning)
+        stage.closeLiveView()
         XCTAssertFalse(borrowed.gimbalMoveRunning)
         XCTAssertNil(borrowed.gimbalStartCountdown)
         XCTAssertNil(borrowed.datalink)
@@ -225,7 +254,7 @@ import OpenCineDJIApple
         XCTAssertNil(model.session.decoder.onIdentityOrientation)
     }
 
-    func testReplacingTileDriverDetachesBorrowedControlsUntilVerified() {
+    func testReplacingTileDriverDetachesBorrowedControlsUntilVerified() async throws {
         let tile = MultiviewSession.Tile()
         let model = AppModel()
         model.session = CameraSession(borrowing: tile.decoder)
@@ -234,9 +263,33 @@ import OpenCineDJIApple
             port: 9004, tcpPoke: false, pairingToken: "test", stationHost: "192.168.1.10")
         let next = DjiAppleDatalink(
             port: 9004, tcpPoke: false, pairingToken: "test", stationHost: "192.168.1.11")
-        model.session.datalink = first
+        let camera = DjiAppleSighting(id: UUID(), name: "OsmoPocket4P-Test",
+            model: .resolve(modelId: 0x22, name: "OsmoPocket4P-Test"), modelId: 0x22)
+        tile.driver = first
+        model.session.updateMultiview(camera: camera, driver: first, status: CameraStatus())
+        model.session.setWhiteBalanceCustom(kelvin: 5600, tint: 0)
+        XCTAssertNotNil(model.session.pendingWhiteBalance)
+        let (ready, signal) = AsyncStream<Void>.makeStream()
+        let pending = Task { @MainActor in
+            try await model.session.awaitMediaOpcode(2, 12, timeout: .seconds(30)) {
+                signal.yield()
+                signal.finish()
+            }
+        }
+        for await _ in ready { break }
         tile.driver = next
         XCTAssertNil(model.session.datalink)
+        XCTAssertNil(model.session.pendingWhiteBalance)
+        model.session.updateMultiview(camera: camera, driver: next, status: CameraStatus())
+        model.session.receiveMultiview(.init(
+            sender: 0, receiver: 0, seq: 1, flags: 0x80, cmdSet: 2, cmdId: 12, payload: [0]))
+        do {
+            _ = try await pending.value
+            XCTFail("The replacement answered the retired connection's request")
+        } catch is CancellationError {}
+        XCTAssertTrue(model.session.datalink === next)
+        XCTAssertNil(model.session.pendingWhiteBalance)
+        model.session.releaseMultiview()
         first.close()
         next.close()
     }

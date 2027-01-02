@@ -2,6 +2,7 @@ package com.opencapture.openpocketcine
 
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,8 @@ import com.opencapture.opencine.vocabulary.CameraModel
 import com.opencapture.opencine.vocabulary.CameraStatus
 import com.opencapture.opencine.vocabulary.FoundCamera
 import com.opencapture.opencine.appkit.MultiviewCameraSettingsPanel
+import com.opencapture.opencine.appkit.ShellModel
+import com.opencapture.openpocketcine.multiview.MultiviewBorrowedLiveView
 import com.opencapture.openpocketcine.multiview.MultiviewSession
 import com.opencapture.opencine.appkit.MultiviewStageContent
 import com.opencapture.opencine.appkit.MultiviewCameraAction as MultiviewStageAction
@@ -242,6 +245,51 @@ class MultiviewTileChromeTest {
         }
     }
 
+    @Test fun borrowedSettingsMountAndBackReturnsToTheSameMonitor() {
+        ActivityScenario.launch(BackdropRenderActivity::class.java).use { scenario ->
+            lateinit var stage: MultiviewSession
+            lateinit var borrowed: AppModel
+            var left = false
+            try {
+                scenario.onActivity { activity ->
+                    stage = MultiviewSession(activity, saveStage = { true })
+                    val tile = stage.tiles.first()
+                    tile.camera = FoundCamera("camera", "unused", "Camera", CameraModel("Osmo Pocket 4"), null)
+                    tile.driver = simulatedEndpoint()
+                    assertTrue(stage.screenHost.openLiveView(0))
+                    borrowed = assertNotNull(tile.liveModel)
+                    activity.setContent {
+                        MaterialTheme {
+                            BackHandler { left = true }
+                            MultiviewBorrowedLiveView(tile) { left = true }
+                        }
+                    }
+                    borrowed.shell.open(ShellModel.Cover.SETTINGS)
+                }
+                awaitNode("View Assist")
+                scenario.onActivity { activity ->
+                    activity.onBackPressedDispatcher.onBackPressed()
+                    assertNull(borrowed.shell.state.value.cover)
+                    assertTrue(!left && stage.tiles.first().liveModel === borrowed)
+                    assertTrue(borrowed.shell.state.value.monitor?.isBorrowed == true)
+                }
+            } finally {
+                scenario.onActivity {
+                    stage.screenHost.closeLiveView()
+                    stage.tiles.first().close()
+                    stage.dispose()
+                }
+            }
+        }
+    }
+
+    private fun simulatedEndpoint() = DatalinkDriver(object : CameraNetworkPath {
+        override fun bindSocket(socket: DatagramSocket) = error("No sockets in UI fixture")
+        override fun bindSocket(socket: Socket) = error("No sockets in UI fixture")
+        override fun isProcessBound() = false
+        override fun cameraLocalIPv4(): String? = null
+    }, 9004, false, "osmo")
+
     @Test fun floatingSettingsCameraTabsRetireEditsWithoutChangingStageFocus() = settingsFixture(false)
 
     @Test fun floatingSettingsStayReachableInSmallLandscapeViewport() = settingsFixture(true)
@@ -259,12 +307,7 @@ class MultiviewTileChromeTest {
                     repeat(2) { index ->
                         val tile = stage.tiles[index]
                         tile.camera = FoundCamera("camera-$index", "unused", "Camera $index", CameraModel("Osmo Pocket 4"), null)
-                        tile.driver = DatalinkDriver(object : CameraNetworkPath {
-                            override fun bindSocket(socket: DatagramSocket) = error("No sockets in UI fixture")
-                            override fun bindSocket(socket: Socket) = error("No sockets in UI fixture")
-                            override fun isProcessBound() = false
-                            override fun cameraLocalIPv4(): String? = null
-                        }, 9004, false, "osmo")
+                        tile.driver = simulatedEndpoint()
                         tile.controlHost = "unused"
                         tile.recordingAvailable = true // fresh record state, as the stage's monitor reports it
                         tile.latestSettings = CameraStatus(shootingMode = CameraCommands.SHOOT_VIDEO,

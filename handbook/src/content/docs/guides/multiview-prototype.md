@@ -211,8 +211,9 @@ physical reproduction; these safeguards do not establish its root cause.
 Each preview uses the existing feed watchdog: respect camera-command and keyframe
 grace, recover the transport in stages, then try at most two full reconnects.
 The last picture remains visible. A repair shorter than about a second and a half
-shows no message. Thirty seconds of healthy video resets the
-reconnect budget. Reconnect and Remove stay available in the tile's camera
+shows no message. If packets keep arriving without a usable picture, the
+tile can reconnect on its own. Only fresh pictures count toward the 30 seconds
+of healthy video that reset the reconnect budget. Reconnect and Remove stay available in the tile's camera
 options while a repair runs and after it failed, including in smaller feeds.
 Removing a preview does not stop recording on the camera.
 
@@ -238,12 +239,19 @@ The lock control is replaced with a Multiview grid icon that returns to the stag
 Other camera sessions stay connected. Live View borrows the selected camera’s
 existing decoder and verified transport; Multiview remains the repair owner.
 If discovery replaces the transport, controls stay detached until the replacement
-has passed camera identity verification. The tile’s video host is recreated on
+has passed camera identity verification and registration. Pending edits from
+the old connection are discarded. The tile’s video host is recreated on
 return without disconnecting its camera. Media browsing is hidden in this borrowed
 view. Connect to the camera on its own to browse its clips.
 Sharing is unavailable in a Multiview tile. Connect to one camera from Your cameras
 to share its feed with watchers. Returning to the stage stops any programmed motion
 or head tracking started in the tile’s Live View.
+
+On Android, Back closes Settings first and leaves you in the same camera's
+Live View. Wait for a fresh picture before using the joystick or starting a
+programmed move. On iOS, an interruption cancels the countdown or move.
+Returning to the app leaves motion stopped until you start it again.
+
 Hardware validation of full Live View controls and return-to-tile continuity is
 still required.
 

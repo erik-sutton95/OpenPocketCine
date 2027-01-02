@@ -40,9 +40,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         _ camera: DjiAppleSighting, at address: String, expecting identity: [UInt8]?,
         on network: StationNetwork
     ) async throws -> [UInt8] {
-        driver?.close()
-        driver = nil
-        controlLinkUp = false
+        close()
         // A new link starts DJI's watchdog ladder over; the member's budget stays the coordinator's.
         recovery = MultiviewRecovery()
         playbackExit = StrayPlaybackExit()
@@ -79,12 +77,22 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
             }
         }
         try await driver.open(identityOnly: true)
+        let proven = try await verifyStation(driver, expecting: identity)
+        stationHotspot = network.hotspot
+        return proven
+    }
+
+    private func verifyStation(_ driver: DjiAppleDatalink, expecting identity: [UInt8]?) async throws -> [UInt8] {
+        guard self.driver === driver, !Task.isCancelled else { throw CancellationError() }
+        responses.removeAll()
         let identitySeq = driver.send(Commands.getWifiSsid(id: 0))
         let deadline = Date().addingTimeInterval(8)
         while responses[identitySeq] == nil && Date() < deadline {
+            guard self.driver === driver, !driver.isClosed else { throw CancellationError() }
             try await Task.sleep(for: .milliseconds(50))
         }
-        guard let reply = responses.removeValue(forKey: identitySeq),
+        guard self.driver === driver, !Task.isCancelled else { throw CancellationError() }
+        guard let reply = responses.removeValue(forKey: identitySeq), !reply.payload.isEmpty,
             reply.cmdSet == 7, reply.cmdId == 7, identity.map({ reply.payload == $0 }) ?? true
         else {
             throw MultiviewFailure.message(
@@ -98,7 +106,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         driver.completeRegistration()
         controlLinkUp = true
         onStatus?(.controlling)
-        liveModel?.session.updateMultiview(camera: camera, driver: driver, status: latestSettings)
+        if let session = liveModel?.session { lendEndpoint(to: session) }
         ControlLiveLog.line("multiview: station camera identity verified")
         decoder.onHandoffNeedsIDR = { [weak self, weak driver] in
             guard let tile = self, let driver, tile.driver === driver, tile.controlLinkUp else {
@@ -118,21 +126,21 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         enableSends = 1
         publishing = true
         previewStarted = Date()
-        if !hasPicture { onStatus?(.awaitingPicture) }
+        onStatus?(.awaitingPicture)
     }
 
     /// The stage's 1 Hz tick on this tile: the link's keepalive, a pending assist hand-off and the
     /// picture's health sample.
     func keepalive() async {
-        driver?.keepalive()
+        if controlLinkUp { driver?.keepalive() }
         recoverAssistHandoff()
         samplePreviewHealth()
     }
 
     func close() {
-        driver?.close()
+        let outgoing = driver
         driver = nil
-        controlLinkUp = false
+        outgoing?.close()
     }
 
     var autoLUT: MultiviewAutoLUT { autoLUT(for: autoLUTSource) }
@@ -169,6 +177,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
             enableSends += 1
             // The stream stopped for playback, not for a fault: its ladder starts over.
             recovery.watchdog = FeedWatchdog()
+            previewStarted = lastEnable
             decoder.beginIDRHold()
             onStatus?(.awaitingPicture)
             ControlLiveLog.line("multiview: playback left, live view enabled")
@@ -181,13 +190,17 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
 
     /// DJI's feed watchdog ladder on this tile's own link, once a second while it publishes.
     func repair(_ context: MultiviewRepairContext) -> MultiviewRepairStep {
-        guard let driver else { return .handled }
+        guard let driver, !browsingMedia, let previewStarted else { return .handled }
+        // An interrupted rebind has no authority to resume a feed on the old address.
+        if !controlLinkUp {
+            return context.pathReady ? .repair { .rejoin } : .healthy
+        }
         let now = Date()
         guard let snapshot = watchdogSnapshot(now: now, pathReady: context.pathReady) else {
             return .handled
         }
-        // A sustained live transport restores the member's rejoin budget.
-        context.observeHealth(FeedWatchdog.udpReceiveAlive(snapshot))
+        let preview = previewSample(snapshot, since: previewStarted, now: now)
+        context.observeHealth(preview.hasFreshPicture)
         if checkForegroundDecoder && FeedWatchdog.udpReceiveAlive(snapshot) {
             checkForegroundDecoder = false
             if decoder.displayLayer.status == .failed
@@ -202,7 +215,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         }
         if let step = leavePlayback(snapshot, driver: driver) { return step }
         let previousRecovery = recovery
-        let action = recovery.action(snapshot)
+        let action = preview.action(using: &recovery)
         if decoder.awaitingIDR, decoder.canReleaseIDRHold,
             FeedWatchdog.shouldReleaseIDRHold(
                 awaitingIDR: true, udpReceiveAlive: FeedWatchdog.udpReceiveAlive(snapshot),
@@ -211,7 +224,10 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
         {
             decoder.endIDRHold()
         }
-        guard action != .none else { return .healthy }
+        guard action != .none else {
+            // The coordinator also uses this result to apply its shared path-loss deadline.
+            return preview.hasFreshPicture || !context.pathReady ? .healthy : .handled
+        }
         ControlLiveLog.line("multiview: repair action=\(action)")
         if action == .requestKeyframe {
             guard decoder.isPresentationReady, let camera else {
@@ -223,7 +239,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
             pendingAssistHandoff = false
             lastEnable = now
             enableSends += 1
-            return .healthy
+            return .handled
         }
         onStatus?(.reconnecting)
         if action == .resendLiveViewEnable {
@@ -252,7 +268,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
                 var sentAt: Date?
                 while context.running(), !Task.isCancelled, tile.driver === driver,
                     context.applicationActive(), context.foregroundUnchanged(),
-                    !tile.latestSettings.inPlayback,
+                    !tile.browsingMedia, !tile.latestSettings.inPlayback,
                     Self.decoderRepairHasTime(requestedAt: requestedAt, sentAt: sentAt)
                 {
                     if let sentAt, tile.hasFreshPicture(since: sentAt) {
@@ -274,7 +290,7 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
                 }
                 guard context.running(), !Task.isCancelled, tile.driver === driver,
                     // Playback has no picture to wait for; the next tick leaves it first.
-                    !tile.latestSettings.inPlayback
+                    !tile.browsingMedia, !tile.latestSettings.inPlayback
                 else {
                     return .done
                 }
@@ -294,8 +310,15 @@ extension MultiviewSession.Tile: MultiviewMemberLink {
             }
             guard current() else { return .done }
             do {
+                guard let identity = tile.identity else { return .rejoin }
+                tile.revokeEndpoint()
                 try await driver.rebuildUDP(reason: "multiview watchdog")
-                guard current(), let camera = tile.camera else { return .done }
+                _ = try await tile.verifyStation(driver, expecting: identity)
+                guard tile.driver === driver, !driver.isClosed, let camera = tile.camera else { return .done }
+                tile.controlLinkUp = true
+                if let session = tile.liveModel?.session { tile.lendEndpoint(to: session) }
+                tile.previewStarted = Date()
+                guard current(), !tile.browsingMedia else { return .done }
                 driver.startLiveView(receiver: camera.model.liveViewEnableReceiver)
                 tile.lastEnable = Date()
                 tile.enableSends += 1

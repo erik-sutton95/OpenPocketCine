@@ -366,6 +366,14 @@ extension CameraSession {
 
     /// The integration provides the loop; this adapter claims the existing genuine recovery slot.
     func endMediaBrowse(returning: (@MainActor (Int) async -> Void)?) {
+        if borrowedStation != nil {
+            if returning == nil { mediaLibraryOwner?.close() }
+            // Ignore a retired service's callback if another browse has opened.
+            guard !isBrowsingMedia else { return }
+            datalink?.setMediaBrowsing(false)
+            finishBorrowedPlayback()
+            return
+        }
         if returning == nil {
             let hadBrowse = mediaLibraryOwner?.binding != nil
             mediaLibraryOwner?.close()
